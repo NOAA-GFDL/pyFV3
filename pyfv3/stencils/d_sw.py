@@ -946,8 +946,8 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
             damping_coefficients=damping_coefficients,
             grid_type=config.grid_type,
             hord=config.hord_tm,
-            nord=self._column_namelist["nord_v"],
-            damp_c=self._column_namelist["damp_vt"],
+            nord=self._column_namelist["nord_t"],
+            damp_c=self._column_namelist["damp_t"],
         )
         self.fvtp2d_vt_nodelnflux = FiniteVolumeTransport(
             stencil_factory=stencil_factory,
