@@ -675,7 +675,18 @@ def get_column_namelist(
             dtype=Float,
         )
     for name in direct_namelist:
-        col[name].view[:] = getattr(config, name)
+        try:
+            col[name].view[:] = getattr(config, name)
+        except AttributeError:
+            col[name] = quantity_factory.zeros(
+            dims=[K_DIM],
+            units="unknown",
+            dtype=Float,
+        )
+
+    # ke_bg only on the top level (k == npz), 0 elsewhere
+    if IS_GEOS:
+        col["ke_bg"].view[-1] = config.ke_bg
 
     col["d2_divg"].view[:] = min(0.2, config.d2_bg)
     nord = min(2, config.nord)
@@ -683,31 +694,44 @@ def get_column_namelist(
     col["nord_w"].view[:] = nord
     col["nord_t"].view[:] = nord
     if config.do_vort_damp:
-        col["damp_vt"].view[:] = config.vtdm4
+        if IS_GEOS:
+            col["damp_vt"].view[:] = max(
+                0.01, min(config.vtdm4, config.d4_bg_top / 4.0)
+            )
+        else:
+            col["damp_vt"].view[:] = config.vtdm4
     else:
         col["damp_vt"].view[:] = 0
     col["damp_w"].view[:] = col["damp_vt"].view[0]
     col["damp_t"].view[:] = col["damp_vt"].view[0]
     if (
         col["d2_divg"].extent[col["d2_divg"].dims.index(K_DIM)] == 1
-        or config.n_sponge < 0
+        or config.n_sponge <= 0
     ):
         col["d2_divg"].view[0] = config.d2_bg
     else:
         col["d2_divg"].view[0] = max(0.01, config.d2_bg, config.d2_bg_k1)
         lowest_kvals(col, 0, config.do_vort_damp)
         if config.d2_bg_k2 > 0.01:
-            col["d2_divg"].view[1] = max(config.d2_bg, config.d2_bg_k2)
-            lowest_kvals(col, 1, config.do_vort_damp)
-        if config.d2_bg_k2 > 0.05:
-            col["d2_divg"].view[2] = max(config.d2_bg, 0.2 * config.d2_bg_k2)
-            set_low_kvals(col, 2)
             if IS_GEOS:
-                # In GEOS the column values are set after K==3 up until the sponge
-                # layer top, defined in config
-                for n in range(3, config.n_sponge):
-                    col["d2_divg"].view[n] = max(config.d2_bg, 0.2 * config.d2_bg_k2)
-                    set_low_kvals(col, n)
+                # "Alternative FV3 sponge" (original fortran at cef6c9): d2_bg_k2
+                # applies on the whole sponge layer, k = 2 .. MAX(2, n_sponge - 1)
+                for n in range(1, max(2, config.n_sponge - 1)):
+                    col["d2_divg"].view[n] = max(config.d2_bg, config.d2_bg_k2)
+                    lowest_kvals(col, n, config.do_vort_damp)
+            else:
+                col["d2_divg"].view[1] = max(config.d2_bg, config.d2_bg_k2)
+                lowest_kvals(col, 1, config.do_vort_damp)
+        if config.d2_bg_k2 > 0.05:
+            if IS_GEOS:
+                # only the top sponge level is left once the branch above has
+                # claimed k = 2 .. MAX(2, n_sponge - 1)
+                n = max(2, config.n_sponge - 1)
+                col["d2_divg"].view[n] = max(config.d2_bg, 0.2 * config.d2_bg_k2)
+                set_low_kvals(col, n)
+            else:
+                col["d2_divg"].view[2] = max(config.d2_bg, 0.2 * config.d2_bg_k2)
+                set_low_kvals(col, 2)
 
     # Checks for the column calculations
     # Those checks are expected in the rest of the code. DO NOT REMOVE even if the
