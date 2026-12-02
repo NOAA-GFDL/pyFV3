@@ -679,10 +679,10 @@ def get_column_namelist(
             col[name].view[:] = getattr(config, name)
         except AttributeError:
             col[name] = quantity_factory.zeros(
-            dims=[K_DIM],
-            units="unknown",
-            dtype=Float,
-        )
+                dims=[K_DIM],
+                units="unknown",
+                dtype=Float,
+            )
 
     # ke_bg only on the top level (k == npz), 0 elsewhere
     if IS_GEOS:
