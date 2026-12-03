@@ -1,3 +1,4 @@
+import copy
 from collections.abc import Mapping
 
 from ndsl import NDSLRuntime, Quantity, QuantityFactory, StencilFactory
@@ -929,16 +930,6 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
             nord=self._column_namelist["nord_v"],
             damp_c=self._column_namelist["damp_vt"],
         )
-        self.fvtp2d_dp_t = FiniteVolumeTransport(
-            stencil_factory=stencil_factory,
-            quantity_factory=quantity_factory,
-            grid_data=grid_data,
-            damping_coefficients=damping_coefficients,
-            grid_type=config.grid_type,
-            hord=config.hord_dp,
-            nord=self._column_namelist["nord_t"],
-            damp_c=self._column_namelist["damp_t"],
-        )
         self.fvtp2d_tm = FiniteVolumeTransport(
             stencil_factory=stencil_factory,
             quantity_factory=quantity_factory,
@@ -947,6 +938,19 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
             grid_type=config.grid_type,
             hord=config.hord_tm,
             nord=self._column_namelist["nord_t"],
+            damp_c=self._column_namelist["damp_t"],
+        )
+        # Dev NOTE: we copy the buffer because there's a symbol rename issue when re-using the same buffer.
+        #           The bug is the `nord` used by `fvtp2d_dp` gets renamed to the symbol of `fvtp2d_tm` when
+        #           the parser discover that `fvtp2d_tm` and `fvtp2d_dp_t`
+        self.fvtp2d_dp_t = FiniteVolumeTransport(
+            stencil_factory=stencil_factory,
+            quantity_factory=quantity_factory,
+            grid_data=grid_data,
+            damping_coefficients=damping_coefficients,
+            grid_type=config.grid_type,
+            hord=config.hord_dp,
+            nord=copy.copy(self._column_namelist["nord_t"]),
             damp_c=self._column_namelist["damp_t"],
         )
         self.fvtp2d_vt_nodelnflux = FiniteVolumeTransport(
@@ -1169,7 +1173,14 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
         # fluxes are accumulated over substeps so we can later apply them in
         # tracer advection
         self._flux_capacitor_stencil(
-            cx, cy, mfx, mfy, crx, cry, self._tmp_fx, self._tmp_fy
+            cx,
+            cy,
+            mfx,
+            mfy,
+            crx,
+            cry,
+            self._tmp_fx,
+            self._tmp_fy,
         )
 
         # TODO: output value for tmp_wk here is never used, refactor so it is
@@ -1229,9 +1240,9 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
             yfx,
             self._tmp_gx,
             self._tmp_gy,
-            mass=delp,
             x_mass_flux=self._tmp_fx,
             y_mass_flux=self._tmp_fy,
+            mass=delp,
         )
 
         self._apply_fluxes(
@@ -1249,9 +1260,9 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
             yfx,
             self._tmp_gx,
             self._tmp_gy,
-            mass=delp,
             x_mass_flux=self._tmp_fx,
             y_mass_flux=self._tmp_fy,
+            mass=delp,
         )
 
         self._apply_pt_delp_fluxes(
