@@ -198,23 +198,6 @@ def pt_to_potential_density_pt(
         pt = pt * (1.0 + dp_initial) * (1.0 - q_con) / pkz
 
 
-def omega_from_w(
-    delp: FloatField,
-    delz: FloatField,
-    w: FloatField,
-    omega: FloatField,
-):
-    """
-    Args:
-        delp (in): vertical layer thickness in Pa
-        delz (in): vertical layer thickness in m
-        w (in): vertical wind in m/s
-        omega (out): vertical wind in Pa/s
-    """
-    with computation(PARALLEL), interval(...):
-        omega = delp / delz * w
-
-
 def _reset_to_zero(field: FloatField):
     with computation(PARALLEL), interval(...):
         field = 0
@@ -386,11 +369,6 @@ class DynamicalCore(NDSLRuntime):
         )
         self._pt_to_potential_density_pt = stencil_factory.from_origin_domain(
             pt_to_potential_density_pt,
-            origin=grid_indexing.origin_compute(),
-            domain=grid_indexing.domain_compute(),
-        )
-        self._omega_from_w = stencil_factory.from_origin_domain(
-            omega_from_w,
             origin=grid_indexing.origin_compute(),
             domain=grid_indexing.domain_compute(),
         )
@@ -710,10 +688,6 @@ class DynamicalCore(NDSLRuntime):
                             u=state.u,
                             v=state.v,
                             w=state.w,
-                            mfx=self._mfx_local,
-                            mfy=self._mfy_local,
-                            cx=self._cx_local,
-                            cy=self._cy_local,
                             cappa=self._cappa,
                             q_con=state.q_con,
                             pkz=state.pkz,
@@ -732,6 +706,10 @@ class DynamicalCore(NDSLRuntime):
                             last_step=last_step,
                             consv_te=self._conserve_total_energy,
                             mdt=self._timestep / self._k_split,
+                            mfx=self._mfx_local,
+                            mfy=self._mfy_local,
+                            cx=self._cx_local,
+                            cy=self._cy_local,
                         )
                     else:
                         # TODO: When NQ=9, we shouldn't need to pass qcld explicitly
@@ -777,15 +755,6 @@ class DynamicalCore(NDSLRuntime):
 
                 if last_step:
                     with timer.clock("Omega"):
-                        if not self.config.hydrostatic:
-                            # TODO: GFDL should implement the "vulcan omega" update,
-                            # use hydrostatic omega instead of this conversion
-                            self._omega_from_w(
-                                state.delp,
-                                state.delz,
-                                state.w,
-                                state.omga,
-                            )
                         if self.config.nf_omega > 0:
                             self._omega_halo_updater.update()
                             self._hyperdiffusion(state.omga, Float(0.18) * self._da_min)

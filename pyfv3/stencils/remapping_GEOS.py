@@ -335,10 +335,6 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         u: FloatField,
         v: FloatField,
         w: FloatField,
-        mfx: FloatField,
-        mfy: FloatField,
-        cx: FloatField,
-        cy: FloatField,
         cappa: FloatField,
         q_con: FloatField,
         pkz: FloatField,
@@ -357,6 +353,10 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         last_step: bool,
         consv_te: Float,
         mdt: Float,
+        mfx: FloatField | None = None,
+        mfy: FloatField | None = None,
+        cx: FloatField | None = None,
+        cy: FloatField | None = None,
     ):
         """
         Remap the deformed Lagrangian surfaces onto the reference, or "Eulerian",
@@ -456,17 +456,21 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             compute_performed=self._compute_performed,
         )
 
-        # Map horizontal winds, fluxes and courant number
+        # Map horizontal winds, fluxes and courant number (optionally)
         self._pressures_mapu(pe, ak, bk, self._pe0, self._pe3, ptop)
         self._pe0_ptop_xmax(self._pe0, ptop)
         self._map_single_u(u, self._pe0, self._pe3, QMIN_DEFAULT)
-        self._map_single_u(mfy, self._pe0, self._pe3, QMIN_DEFAULT)
-        self._map_single_u(cy, self._pe0, self._pe3, QMIN_DEFAULT)
+        if mfy is not None:
+            self._map_single_u(mfy, self._pe0, self._pe3, QMIN_DEFAULT)
+        if cy is not None:
+            self._map_single_u(cy, self._pe0, self._pe3, QMIN_DEFAULT)
 
         self._pressures_mapv(pe, ak, bk, self._pe0, self._pe3)
         self._map_single_v(v, self._pe0, self._pe3, QMIN_DEFAULT)
-        self._map_single_v(mfx, self._pe0, self._pe3, QMIN_DEFAULT)
-        self._map_single_v(cx, self._pe0, self._pe3, QMIN_DEFAULT)
+        if mfx is not None:
+            self._map_single_v(mfx, self._pe0, self._pe3, QMIN_DEFAULT)
+        if cx is not None:
+            self._map_single_v(cx, self._pe0, self._pe3, QMIN_DEFAULT)
 
         self._pe_pk_delp_peln(
             pe=pe,
