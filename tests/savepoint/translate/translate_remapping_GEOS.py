@@ -458,10 +458,6 @@ class TranslateRemapping_GEOS(ParallelTranslateBaseSlicing):
             state.u,
             state.v,
             state.w,
-            state.mfx,
-            state.mfy,
-            state.cx,
-            state.cy,
             state.cappa,
             state.q_con,
             state.pkz,
@@ -480,6 +476,10 @@ class TranslateRemapping_GEOS(ParallelTranslateBaseSlicing):
             state.last_step,
             state.consv_te,
             state.mdt,
+            mfx=state.mfx,
+            mfy=state.mfy,
+            cx=state.cx,
+            cy=state.cy,
         )
 
         outputs = self.outputs_from_state(vars(state))
