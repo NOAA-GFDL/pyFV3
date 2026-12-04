@@ -1,3 +1,5 @@
+from typing import Optional
+
 from gt4py.cartesian.gtscript import FORWARD, computation, interval
 
 from ndsl import NDSLRuntime, QuantityFactory, StencilFactory
@@ -353,10 +355,10 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         last_step: bool,
         consv_te: Float,
         mdt: Float,
-        mfx: FloatField | None = None,
-        mfy: FloatField | None = None,
-        cx: FloatField | None = None,
-        cy: FloatField | None = None,
+        mfx: Optional[FloatField] = None,
+        mfy: Optional[FloatField] = None,
+        cx: Optional[FloatField] = None,
+        cy: Optional[FloatField] = None,
     ):
         """
         Remap the deformed Lagrangian surfaces onto the reference, or "Eulerian",
