@@ -10,6 +10,15 @@ from ndsl.optional_imports import cupy as cp
 
 
 class GlobalSum:
+    """Global 2D sum via all-reduce plus local numpy/cupy sum.
+
+    Dev NOTE: this is not bitwise identical to the Fortran
+    mpp_global_sum(..., flags=BITWISE_EXACT_SUM) used in fv_mapz.F90
+    (e.g. for the remapping consv_te sums at fv_mapz.F90:1078-1090):
+    the reduction and local accumulation order differ, so results
+    match only to round-off.
+    """
+
     def __init__(
         self,
         quantity_factory: QuantityFactory,

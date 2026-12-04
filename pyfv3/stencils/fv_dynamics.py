@@ -440,6 +440,7 @@ class DynamicalCore(NDSLRuntime):
                 grid_data=grid_data,
                 pfull=self._pfull,
                 adiabatic=config.adiabatic,
+                do_adiabatic_init=config.do_adiabatic_init,
                 nwat=self.config.nwat,
             )
 
@@ -706,10 +707,6 @@ class DynamicalCore(NDSLRuntime):
                             last_step=last_step,
                             consv_te=self._conserve_total_energy,
                             mdt=self._timestep / self._k_split,
-                            mfx=self._mfx_local,
-                            mfy=self._mfy_local,
-                            cx=self._cx_local,
-                            cy=self._cy_local,
                         )
                     else:
                         # TODO: When NQ=9, we shouldn't need to pass qcld explicitly

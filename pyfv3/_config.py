@@ -59,6 +59,10 @@ class RemappingConfig:
     kord_mt: Int
     do_sat_adj: bool
     sat_adjust: SatAdjustConfig
+    remap_option: Int = DEFAULT_INT
+    gmao_remap: Int = DEFAULT_INT
+    gmao_top_bc: bool = DEFAULT_BOOL
+    gmao_bot_bc: bool = DEFAULT_BOOL
 
     @property
     def hydrostatic(self) -> bool:
@@ -178,9 +182,13 @@ class DynamicalCoreConfig:
     d_ext: Float = DEFAULT_FLOAT
     dddmp: Float = DEFAULT_FLOAT
     delt_max: Float = DEFAULT_FLOAT
+    do_adiabatic_init: bool = DEFAULT_BOOL
     do_sat_adj: bool = DEFAULT_BOOL
     do_vort_damp: bool = DEFAULT_BOOL
     fill: bool = DEFAULT_BOOL
+    gmao_bot_bc: bool = DEFAULT_BOOL
+    gmao_remap: Int = DEFAULT_INT
+    gmao_top_bc: bool = DEFAULT_BOOL
     hord_dp: Int = DEFAULT_INT
     hord_mt: Int = DEFAULT_INT
     hord_tm: Int = DEFAULT_INT
@@ -201,6 +209,7 @@ class DynamicalCoreConfig:
     ntiles: Int = DEFAULT_INT
     nwat: Int = DEFAULT_INT
     p_fac: Float = DEFAULT_FLOAT
+    remap_option: Int = DEFAULT_INT
     rf_cutoff: Float = DEFAULT_FLOAT
     tau: Float = DEFAULT_FLOAT
     vtdm4: Float = DEFAULT_FLOAT
@@ -493,4 +502,8 @@ class DynamicalCoreConfig:
             kord_mt=self.kord_mt,
             do_sat_adj=self.do_sat_adj,
             sat_adjust=self.sat_adjust,
+            remap_option=self.remap_option,
+            gmao_remap=self.gmao_remap,
+            gmao_top_bc=self.gmao_top_bc,
+            gmao_bot_bc=self.gmao_bot_bc,
         )

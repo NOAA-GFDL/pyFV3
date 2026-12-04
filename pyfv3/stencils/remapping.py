@@ -27,6 +27,7 @@ from pyfv3.stencils.map_single import QMIN_DEFAULT, MapSingle
 from pyfv3.stencils.mapn_tracer import MapNTracer
 from pyfv3.stencils.moist_cv import (
     moist_pt_func_nwat0,
+    moist_pt_func_nwat3,
     moist_pt_func_nwat6,
     moist_pt_last_step,
 )
@@ -92,7 +93,6 @@ def moist_cv_pt_pressure(
     ak: FloatFieldK,
     bk: FloatFieldK,
     dp2: FloatField,
-    ps: FloatFieldIJ,
     pn1: FloatField,
     pn2: FloatField,
     peln: FloatField,
@@ -119,7 +119,7 @@ def moist_cv_pt_pressure(
         ak (in):
         bk (in):
         dp2 (out):
-        ps (out):
+        pn1 (out):
         pn2 (out):
         peln (in):
         remap_t (in):
@@ -134,6 +134,18 @@ def moist_cv_pt_pressure(
             if __INLINED(nwat == 0):
                 cvm, gz, q_con, cappa, pt = moist_pt_func_nwat0(
                     tracers.A[i_vapor],
+                    q_con,
+                    pt,
+                    cappa,
+                    delp,
+                    delz,
+                    r_vir,
+                )
+            elif __INLINED(nwat == 3):
+                cvm, gz, q_con, cappa, pt = moist_pt_func_nwat3(
+                    tracers.A[i_vapor],
+                    tracers.A[i_liquid],
+                    tracers.A[i_ice],
                     q_con,
                     pt,
                     cappa,
@@ -158,20 +170,16 @@ def moist_cv_pt_pressure(
                 )
 
     # pressure_updates
-    with computation(FORWARD):
+    with computation(BACKWARD):
         with interval(-1, None):
-            ps = pe
-    with computation(PARALLEL):
-        with interval(0, 1):
+            pe_bottom = pe
             pn2 = peln
             pn1 = peln
-        # TODO: refactor the pe2 = ptop assignment from
-        # previous stencil into this one, and remove
-        # pe2 from the other stencil
         with interval(1, -1):
-            pe2 = ak + bk * ps
+            pe_bottom = pe_bottom[0, 0, 1]
+            pe2 = ak + bk * pe_bottom
             pn1 = peln
-        with interval(-1, None):
+        with interval(0, 1):
             pn2 = peln
             pn1 = peln
     with computation(BACKWARD), interval(0, -1):
@@ -410,7 +418,13 @@ class LagrangianToEulerian(NDSLRuntime):
         )
         self._pn2 = self.make_local(
             quantity_factory,
-            [I_DIM, J_DIM, K_DIM],
+            [I_DIM, J_DIM, K_INTERFACE_DIM],
+            units="Pa",
+            dtype=Float,
+        )
+        self._pn1 = self.make_local(
+            quantity_factory,
+            [I_DIM, J_DIM, K_INTERFACE_DIM],
             units="Pa",
             dtype=Float,
         )
@@ -692,7 +706,7 @@ class LagrangianToEulerian(NDSLRuntime):
             ak,
             bk,
             self._dp2,
-            ps,
+            self._pn1,
             self._pn2,
             peln,
             self._remap_t,

@@ -125,9 +125,12 @@ class LagrangianContribution:
 
 def lagrangian_contributions_interp(
     km: int,
+    gmao_top: bool,
+    gmao_bot: bool,
     not_exit_loop: BoolFieldIJ,
     INDEX_LM1: IntField,
     INDEX_LP0: IntField,
+    INDEX_KMB: IntField,
     q: FloatField,
     pe1: FloatField,
     pe2: FloatField,
@@ -141,9 +144,12 @@ def lagrangian_contributions_interp(
     """
     Args:
         km (in):
+        gmao_top (in):
+        gmao_bot (in):
         not_exit_loop (in/temp):
-        LM1 (in/temp):
-        LP0 (in/temp):
+        INDEX_LM1 (in/temp):
+        INDEX_LP0 (in/temp):
+        INDEX_KMB (in/temp):
         q (in/out):
         pe1 (in):
         pe2 (in):
@@ -162,13 +168,18 @@ def lagrangian_contributions_interp(
     # (ex: q[0,0,INDEX_LM1]), the k level in q is "k = 0".
 
     # For example, during the stencil computation at k = 2, INDEX_LM1[i,j,2] = -2
+    # INDEX_KMB[k] = km - k, i.e. it always points at the bottom interface
+    # pe1(i,km+1) (0-based km); INDEX_KMB - 1 points at the bottom cell
+    # q1(i,j,km) (0-based km-1).
     with computation(FORWARD):
         with interval(0, 1):
             INDEX_LM1 = 0
             INDEX_LP0 = 0
+            INDEX_KMB = km
         with interval(1, None):
             INDEX_LM1 = INDEX_LM1[0, 0, -1] - 1
             INDEX_LP0 = INDEX_LP0[0, 0, -1] - 1
+            INDEX_KMB = INDEX_KMB[0, 0, -1] - 1
 
     # TODO: Can we make lev a 2D temporary?
     with computation(FORWARD), interval(...):
@@ -193,24 +204,45 @@ def lagrangian_contributions_interp(
         else:
             INDEX_LP0 = INDEX_LM1
 
-        if LM1 == 1 and LP0 == 1:
-            q_temp = q[0, 0, INDEX_LM1] + (
-                q[0, 0, INDEX_LM1 + 1] - q[0, 0, INDEX_LM1]
-            ) * (pe2 - pe1[0, 0, INDEX_LM1]) / (
-                pe1[0, 0, INDEX_LM1 + 1] - pe1[0, 0, INDEX_LM1]
-            )
+        if pe2 >= pe1[0, 0, INDEX_KMB] and gmao_bot:
+            # Entire grid below old ps
+            q_temp = q[0, 0, INDEX_KMB - 1]
 
-        elif LM1 == km and LP0 == km:
-            q_temp = q[0, 0, INDEX_LM1] + (
-                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LM1 - 1]
-            ) * (pe2 - pe1[0, 0, INDEX_LM1]) / (
+        elif LM1 == km and LP0 == km and gmao_bot:
+            # Extrapolate linearly below last model level
+            pfac0 = (pe2 - pe1[0, 0, INDEX_LM1]) / (
                 pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LM1 - 1]
             )
+            q_temp = q[0, 0, INDEX_LM1] + (
+                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LM1 - 1]
+            ) * pfac0
 
-        elif LM1 == 1 or LP0 == km:
-            q_temp = q[0, 0, INDEX_LP0] + (q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]) * (
-                pe2 - pe1[0, 0, INDEX_LP0]
-            ) / (pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LP0])
+        elif LP0 == km and gmao_bot:
+            # Interpolate linearly between levels km-1 => km
+            pfac0 = (pe2 - pe1[0, 0, INDEX_LP0]) / (
+                pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LP0]
+            )
+            q_temp = q[0, 0, INDEX_LP0] + (
+                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]
+            ) * pfac0
+
+        elif LM1 == 1 and LP0 == 1 and gmao_top:
+            # Extrapolate linearly above first model level
+            pfac0 = (pe2 - pe1[0, 0, INDEX_LM1]) / (
+                pe1[0, 0, INDEX_LM1 + 1] - pe1[0, 0, INDEX_LM1]
+            )
+            q_temp = q[0, 0, INDEX_LM1] + (
+                q[0, 0, INDEX_LM1 + 1] - q[0, 0, INDEX_LM1]
+            ) * pfac0
+
+        elif LM1 == 1 and gmao_top:
+            # Interpolate linearly between levels 1 => 2
+            pfac0 = (pe2 - pe1[0, 0, INDEX_LP0]) / (
+                pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LP0]
+            )
+            q_temp = q[0, 0, INDEX_LP0] + (
+                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]
+            ) * pfac0
 
         else:
             while pe2 < pe1[0, 0, lev] or pe2 > pe1[0, 0, lev + 1]:
@@ -265,7 +297,11 @@ class LagrangianContributionInterpolated:
         stencil_factory: StencilFactory,
         quantity_factory: QuantityFactory,
         dims: Sequence[str],
+        gmao_top_bc: bool = False,
+        gmao_bot_bc: bool = False,
     ) -> None:
+        self._gmao_top_bc = gmao_top_bc
+        self._gmao_bot_bc = gmao_bot_bc
         self._lagrangian_contributions_interp = stencil_factory.from_dims_halo(
             lagrangian_contributions_interp,
             compute_dims=dims,
@@ -278,6 +314,12 @@ class LagrangianContributionInterpolated:
         )
 
         self._INDEX_LP0 = quantity_factory.zeros(
+            [I_DIM, J_DIM, K_DIM],
+            units="",
+            dtype=Int,
+        )
+
+        self._INDEX_KMB = quantity_factory.zeros(
             [I_DIM, J_DIM, K_DIM],
             units="",
             dtype=Int,
@@ -301,9 +343,12 @@ class LagrangianContributionInterpolated:
     ):
         self._lagrangian_contributions_interp(
             km=self._km,
+            gmao_top=self._gmao_top_bc,
+            gmao_bot=self._gmao_bot_bc,
             not_exit_loop=self._not_exit_loop,
             INDEX_LM1=self._INDEX_LM1,
             INDEX_LP0=self._INDEX_LP0,
+            INDEX_KMB=self._INDEX_KMB,
             q=q,
             pe1=pe1,
             pe2=pe2,
@@ -329,6 +374,8 @@ class MapSingle(NDSLRuntime):
         mode: int,
         dims: Sequence[str],
         interpolate_contribution: bool = False,
+        gmao_top_bc: bool = False,
+        gmao_bot_bc: bool = False,
     ) -> None:
         super().__init__(stencil_factory)
 
@@ -363,7 +410,13 @@ class MapSingle(NDSLRuntime):
         )
 
         self._lagrangian_contributions = (
-            LagrangianContributionInterpolated(stencil_factory, quantity_factory, dims)
+            LagrangianContributionInterpolated(
+                stencil_factory,
+                quantity_factory,
+                dims,
+                gmao_top_bc=gmao_top_bc,
+                gmao_bot_bc=gmao_bot_bc,
+            )
             if interpolate_contribution
             else LagrangianContribution(stencil_factory, dims)
         )

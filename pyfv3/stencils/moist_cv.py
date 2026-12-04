@@ -49,6 +49,39 @@ def moist_cv_nwat6_fn(
 
 
 @gtfunction
+def moist_cv_nwat3_fn(
+    qvapor: FloatField,
+    qliquid: FloatField,
+    qice: FloatField,
+):
+    # Only vapor, liquid and ice are active water species.
+    ql = max(qliquid, 0.0)
+    qs = max(qice, 0.0)
+    gz = ql + qs
+    cvm = moist_cvm(qvapor, gz, ql, qs)
+    return cvm, gz
+
+
+@gtfunction
+def moist_pt_func_nwat3(
+    qvapor: FloatField,
+    qliquid: FloatField,
+    qice: FloatField,
+    q_con: FloatField,
+    pt: FloatField,
+    cappa: FloatField,
+    delp: FloatField,
+    delz: FloatField,
+    r_vir: Float,
+):
+    cvm, gz = moist_cv_nwat3_fn(qvapor, qliquid, qice)
+    q_con = gz
+    cappa = set_cappa(qvapor, cvm, r_vir)
+    pt = pt * exp(cappa / (1.0 - cappa) * log(constants.RDG * delp / delz * pt))
+    return cvm, gz, q_con, cappa, pt
+
+
+@gtfunction
 def moist_pt_func_nwat6(
     qvapor: FloatField,
     qliquid: FloatField,
@@ -126,6 +159,12 @@ def moist_pt_last_step(
     with computation(PARALLEL), interval(...):
         if __INLINED(nwat == 0):
             _cvm, gz = moist_cv_nwat0_fn()
+        elif __INLINED(nwat == 3):
+            _cvm, gz = moist_cv_nwat3_fn(
+                tracers.A[i_vapor],
+                tracers.A[i_liquid],
+                tracers.A[i_ice],
+            )
         elif __INLINED(nwat == 6):
             _cvm, gz = moist_cv_nwat6_fn(
                 tracers.A[i_vapor],
@@ -174,6 +213,12 @@ def moist_pkz(
     with computation(PARALLEL), interval(...):
         if __INLINED(nwat == 0):
             cvm, _gz = moist_cv_nwat0_fn()
+        elif __INLINED(nwat == 3):
+            cvm, _gz = moist_cv_nwat3_fn(
+                tracers.A[i_vapor],
+                tracers.A[i_liquid],
+                tracers.A[i_ice],
+            )
         elif __INLINED(nwat == 6):
             cvm, _gz = moist_cv_nwat6_fn(
                 tracers.A[i_vapor],
@@ -227,6 +272,12 @@ def moist_te(
     with computation(FORWARD), interval(0, -1):
         if __INLINED(nwat == 0):
             cvm, _gz = moist_cv_nwat0_fn()
+        elif __INLINED(nwat == 3):
+            cvm, _gz = moist_cv_nwat3_fn(
+                tracers.A[i_vapor],
+                tracers.A[i_liquid],
+                tracers.A[i_ice],
+            )
         elif __INLINED(nwat == 6):
             cvm, _gz = moist_cv_nwat6_fn(
                 tracers.A[i_vapor],
@@ -346,6 +397,12 @@ def fv_setup(
         if __INLINED(moist_phys):
             if __INLINED(nwat == 0):
                 cvm, q_con = moist_cv_nwat0_fn()
+            elif __INLINED(nwat == 3):
+                cvm, q_con = moist_cv_nwat3_fn(
+                    tracers.A[i_vapor],
+                    tracers.A[i_liquid],
+                    tracers.A[i_ice],
+                )
             elif __INLINED(nwat == 6):
                 cvm, q_con = moist_cv_nwat6_fn(
                     tracers.A[i_vapor],

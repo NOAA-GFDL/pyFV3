@@ -49,7 +49,7 @@ def _normalize_to_grid_stencil(
 
 class LagrangianToEulerian_GEOS(NDSLRuntime):
     """
-    GEOS v11.4.2 remapping - derived from original fvcore.
+    GEOS 11.10.2 remapping - derived from original fvcore.
 
     Fortran name is Lagrangian_to_Eulerian
     """
@@ -64,6 +64,7 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         pfull,
         adiabatic: bool,
         nwat: int,
+        do_adiabatic_init: bool = False,
     ):
         super().__init__(stencil_factory)
 
@@ -79,6 +80,22 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         if adiabatic:
             raise NotImplementedError("Adiabatic is not implemented")
 
+        # remap_option selects what is remapped in log-P (fv_mapz.F90:280-291):
+        # 0 = T, 1 = PT, 2 = TE. Only case(0), remap_t, is ported.
+        if int(config.remap_option) != 0:
+            raise NotImplementedError(
+                f"Remapping: remap_option={config.remap_option}, only 0 (remap T in logP) implemented"
+            )
+        self._remap_t = True
+
+        # gmao_remap selects the GMAO linear/quadratic/cubic remap
+        # (fv_mapz.F90:293-306). Only case(0), the GFDL schemes, is ported.
+        if int(config.gmao_remap) != 0:
+            raise NotImplementedError(
+                f"Remapping: gmao_remap={config.gmao_remap}, only 0 (GFDL schemes) implemented"
+            )
+
+        self._do_adiabatic_init = do_adiabatic_init
         self._t_min = Float(184.0)
         self.nwat = nwat
         self._w_max = Float(90.0)
@@ -98,9 +115,9 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
                 break
         # do_omega = hydrostatic and last_step # TODO pull into inputs
 
-        if self.nwat not in [0, 6]:
+        if self.nwat not in [0, 3, 6]:
             raise NotImplementedError(
-                f"Remapping: {self.nwat} water species, only 0 and 6 implemented"
+                f"Remapping: {self.nwat} water species, only 0, 3 and 6 implemented"
             )
 
         # Locals
@@ -114,8 +131,13 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
         )
         self._dp2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM], units="Pa")
-        self._pn1 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM], units="Pa")
-        self._pn2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM], units="Pa")
+        # pn1/pn2 are interface-indexed (Fortran: is:ie,km+1), so they must be
+        # K_INTERFACE_DIM: the row-km (surface) writes in moist_cv_pt_pressure
+        # and pe_pk_delp_peln are only within a K_DIM field's declared extent
+        # if it is interface-typed; otherwise the pt map reads a stale
+        # pn1/pn2 surface slot at the bottom row and bottom two levels diverge.
+        self._pn1 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pn2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
         self._pe0 = self.make_local(
             quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
         )
@@ -131,7 +153,9 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         self._w2 = self.make_local(
             quantity_factory, [I_DIM, J_DIM, K_DIM], units="temp W"
         )
-        self._pk2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM], units="Pa")
+        # pk2 is also interface-indexed (Fortran pk2(is:ie,km+1); surface and
+        # top are copied from the input pk in pe_pk_delp_peln)
+        self._pk2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
 
         self._phis = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM])
 
@@ -141,12 +165,15 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         self.zsum1 = quantity_factory.zeros([I_DIM, J_DIM], units="Pa")
 
         # Stencils
+        # MAPL_MODE tracer-index select (fv_mapz.F90:345-355): nwat counts the
+        # active water species; cld_amt (case(3):4, case(6:7):7) is only read
+        # by fv_sat_adj and is unused with do_sat_adj=False.
         water_species_externals = {
             "nwat": self.nwat,
             "i_vapor": FVTracers.index("vapor"),
-            "i_liquid": FVTracers.index("liquid") if self.nwat == 6 else -1,
+            "i_liquid": FVTracers.index("liquid") if self.nwat in [3, 6] else -1,
             "i_rain": FVTracers.index("rain") if self.nwat == 6 else -1,
-            "i_ice": FVTracers.index("ice") if self.nwat == 6 else -1,
+            "i_ice": FVTracers.index("ice") if self.nwat in [3, 6] else -1,
             "i_snow": FVTracers.index("snow") if self.nwat == 6 else -1,
             "i_graupel": FVTracers.index("graupel") if self.nwat == 6 else -1,
         }
@@ -183,6 +210,8 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             mode=1,
             dims=[I_DIM, J_DIM, K_DIM],
             interpolate_contribution=True,
+            gmao_top_bc=True,
+            gmao_bot_bc=True,
         )
 
         self._mapn_tracer = MapNTracer(
@@ -382,7 +411,7 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             pe (in): Pressure at layer edges
             hs (in): Surface geopotential
             te0_2d (inout): Atmosphere total energy in columns
-            ps (out): Surface pressure
+            ps (unused): Surface pressure - pass-through, untouched
             wsd (in): Vertical velocity of the lowest level
             omga (unused): Vertical pressure velocity
             ak (in): Atmosphere hybrid a coordinate (Pa)
@@ -416,7 +445,6 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             ak=ak,
             bk=bk,
             dp2=self._dp2,
-            ps=ps,
             pn1=self._pn1,
             pn2=self._pn2,
             peln=peln,
@@ -499,7 +527,8 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         )
 
         dtmp = 0.0
-        if last_step:
+        # 11.10.2: fv_mapz.F90:999 — if( last_step .and. (.not.do_adiabatic_init) )
+        if last_step and not self._do_adiabatic_init:
             if consv_te > CONSV_MIN:
                 self._moist_cv_te(
                     tracers=tracers,
@@ -542,8 +571,8 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
                     + ")"
                 )
 
-        if self._do_sat_adjust:
-            fast_mp_consv = consv_te > CONSV_MIN
+        if self._do_sat_adjust and self.nwat >= 6:
+            fast_mp_consv = (not self._do_adiabatic_init) and consv_te > CONSV_MIN
             self._saturation_adjustment(
                 dp1,
                 tracers[:, :, :, FVTracers.index("vapor")],
