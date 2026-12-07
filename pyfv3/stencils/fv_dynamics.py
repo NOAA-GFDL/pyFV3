@@ -270,17 +270,20 @@ class DynamicalCore(NDSLRuntime):
             raise NotImplementedError(
                 "Dynamical core (fv_dynamics): fvsetup is only implemented for moist_phys=true."
             )
-        if config.nwat not in [0, 6]:
+        if config.nwat not in [0, 3, 6]:
             raise NotImplementedError(
                 "Dynamical core (fv_dynamics):"
                 f" nwat=={config.nwat} is not implemented."
-                " Only nwat=0 or 6 has been implemented."
+                " Only nwat=0, 3 or 6 has been implemented."
             )
 
-        if config.nwat == 6:
-            # Implemented dynamics options require those tracers to be present at minima
-            # this is a more granular list than carried by the `nwat` single integer
-            # but cover the same topic
+        # Implemented dynamics options require those tracers to be present at minima
+        # this is a more granular list than carried by the `nwat` single integer
+        # but cover the same topic.
+        # Dev NOTE: yes, the 3 water species needs the cloud tracer as well
+        if config.nwat == 3:
+            required_tracers = ["vapor", "liquid", "ice", "cloud"]
+        elif config.nwat == 6:
             required_tracers = [
                 "vapor",
                 "liquid",
@@ -290,14 +293,16 @@ class DynamicalCore(NDSLRuntime):
                 "graupel",
                 "cloud",
             ]
-            if not all(n in FVTracers.mapping.keys() for n in required_tracers):
-                raise NotImplementedError(
-                    "Dynamical core (fv_dynamics):"
-                    " missing required tracers. Dynamics requires:\n"
-                    f" {required_tracers}\n"
-                    "but only the following where given:\n"
-                    f" {FVTracers.mapping.keys()}"
-                )
+        else:
+            required_tracers = ["vapor"]
+        if not all(n in FVTracers.mapping.keys() for n in required_tracers):
+            raise NotImplementedError(
+                "Dynamical core (fv_dynamics):"
+                " missing required tracers. Dynamics requires:\n"
+                f" {required_tracers}\n"
+                "but only the following where given:\n"
+                f" {FVTracers.mapping.keys()}"
+            )
 
         self._comm = comm
         self.comm_rank = comm.rank
@@ -356,9 +361,11 @@ class DynamicalCore(NDSLRuntime):
                 "nwat": self.config.nwat,
                 "moist_phys": self.config.moist_phys,
                 "i_vapor": FVTracers.index("vapor"),
-                "i_liquid": FVTracers.index("liquid") if self.config.nwat == 6 else -1,
+                "i_liquid": (
+                    FVTracers.index("liquid") if self.config.nwat in [3, 6] else -1
+                ),
                 "i_rain": FVTracers.index("rain") if self.config.nwat == 6 else -1,
-                "i_ice": FVTracers.index("ice") if self.config.nwat == 6 else -1,
+                "i_ice": (FVTracers.index("ice") if self.config.nwat in [3, 6] else -1),
                 "i_snow": FVTracers.index("snow") if self.config.nwat == 6 else -1,
                 "i_graupel": (
                     FVTracers.index("graupel") if self.config.nwat == 6 else -1
@@ -571,7 +578,7 @@ class DynamicalCore(NDSLRuntime):
         )
 
         # Compute total energy
-        if self.config.consv_te > 0.0:
+        if self.config.consv_te > 0.0 and not self.config.do_adiabatic_init:
             self._compute_total_energy(
                 hs=state.phis,
                 delp=state.delp,

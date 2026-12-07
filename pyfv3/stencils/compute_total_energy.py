@@ -13,7 +13,11 @@ from ndsl.constants import GRAV, I_DIM, J_DIM, K_INTERFACE_DIM
 from ndsl.dsl.typing import FloatField, FloatFieldIJ
 from ndsl.grid import GridData
 from pyfv3._config import DynamicalCoreConfig
-from pyfv3.stencils.moist_cv import moist_cv_nwat0_fn, moist_cv_nwat6_fn
+from pyfv3.stencils.moist_cv import (
+    moist_cv_nwat0_fn,
+    moist_cv_nwat3_fn,
+    moist_cv_nwat6_fn,
+)
 from pyfv3.tracers import FVTracers
 
 
@@ -60,6 +64,12 @@ def _compute_total_energy__stencil(
     with computation(PARALLEL), interval(0, -1):
         if __INLINED(nwat == 0):
             cvm, qd = moist_cv_nwat0_fn()
+        elif __INLINED(nwat == 3):
+            cvm, qd = moist_cv_nwat3_fn(
+                tracers.A[i_vapor],
+                tracers.A[i_liquid],
+                tracers.A[i_ice],
+            )
         elif __INLINED(nwat == 6):
             cvm, qd = moist_cv_nwat6_fn(
                 tracers.A[i_vapor],
@@ -115,7 +125,7 @@ class ComputeTotalEnergy(NDSLRuntime):
                 "Dynamics (Compute Total Energy): moist_phys=False option is not implemented."
             )
 
-        if config.nwat not in [0, 6]:
+        if config.nwat not in [0, 3, 6]:
             raise NotImplementedError(
                 f"Compute total energy not implemented for {config.nwat} water species."
             )
@@ -126,11 +136,13 @@ class ComputeTotalEnergy(NDSLRuntime):
             externals={
                 "nwat": config.nwat,
                 "i_vapor": FVTracers.index("vapor"),
-                "i_liquid": FVTracers.index("liquid") if config.nwat == 6 else -1,
+                "i_liquid": (
+                    FVTracers.index("liquid") if config.nwat in [3, 6] else -1
+                ),
                 "i_rain": FVTracers.index("rain") if config.nwat == 6 else -1,
-                "i_ice": FVTracers.index("ice") if config.nwat == 6 else -1,
+                "i_ice": (FVTracers.index("ice") if config.nwat in [3, 6] else -1),
                 "i_snow": FVTracers.index("snow") if config.nwat == 6 else -1,
-                "i_graupel": FVTracers.index("graupel") if config.nwat == 6 else -1,
+                "i_graupel": (FVTracers.index("graupel") if config.nwat == 6 else -1),
             },
         )
         self._rsin2 = grid_data.rsin2
