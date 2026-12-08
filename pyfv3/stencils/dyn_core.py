@@ -4,6 +4,7 @@ import dace
 import numpy as np
 
 import ndsl.constants as constants
+import pyfv3.stencils.adv_pe as adv_pe
 import pyfv3.stencils.d_sw as d_sw
 import pyfv3.stencils.nh_p_grad as nh_p_grad
 import pyfv3.stencils.pe_halo as pe_halo
@@ -82,7 +83,59 @@ def interface_pressure_from_toa_pressure_and_thickness(
         with interval(0, 1):
             pem[0, 0, 0] = ptop
         with interval(1, None):
-            pem[0, 0, 0] = pem[0, 0, -1] + delp
+            pem[0, 0, 0] = pem[0, 0, -1] + delp[0, 0, -1]
+
+
+def omega_from_pe_pem(pe: FloatField, pem: FloatField, omga: FloatField, rdt: Float):
+    """
+    Omega from the change in interface pressure over the last acoustic substep.
+
+    Args:
+        pe (in): interface pressure
+        pem (in): interface pressure at the start of the acoustic substep
+        omga (out): vertical pressure velocity
+        rdt (in): 1 / acoustic timestep
+    """
+    with computation(PARALLEL), interval(...):
+        omga = (pe[0, 0, 1] - pem[0, 0, 1]) * rdt
+
+
+def omega_from_mass_convergence(
+    omga: FloatField,
+    xfx: FloatField,
+    yfx: FloatField,
+    rarea: FloatFieldIJ,
+    rdt: Float,
+):
+    """
+    Omega from the D-grid mass flux divergence (non use_old_omega path).
+
+    Args:
+        omga (inout): holds delp on entry, overwritten with omega
+        xfx (in): flux of area in x-direction
+        yfx (in): flux of area in y-direction
+        rarea (in): 1 / gridcell area
+        rdt (in): 1 / acoustic timestep
+    """
+    with computation(PARALLEL), interval(...):
+        omga = omga * (xfx - xfx[1, 0, 0] + yfx - yfx[0, 1, 0]) * rarea * rdt
+
+
+def cumulative_omega_sum(omga: FloatField, om2d: FloatField):
+    """
+    Vertical cumulative sum turning layer mass convergence into
+    pressure velocity (non use_old_omega path).
+
+    Args:
+        omga (inout): layer omega on entry, cumulative sum on exit
+        om2d (out): temporary
+    """
+    with computation(FORWARD):
+        with interval(0, 1):
+            om2d = omga
+        with interval(1, None):
+            om2d = om2d[0, 0, -1] + omga
+            omga = om2d
 
 
 def compute_geopotential(zh: FloatField, gz: FloatField):
@@ -504,8 +557,32 @@ class AcousticDynamics(NDSLRuntime):
             stencil_factory.from_origin_domain(
                 interface_pressure_from_toa_pressure_and_thickness,
                 origin=grid_indexing.origin_compute(add=(-1, -1, 0)),
-                domain=grid_indexing.domain_compute(add=(2, 2, 0)),
+                domain=grid_indexing.domain_compute(
+                    add=(2, 2, 1)
+                ),  # pem K+1 is the surface pressure
             )
+        )
+        self._omega_from_pe_pem = stencil_factory.from_dims_halo(
+            omega_from_pe_pem,
+            compute_dims=[I_DIM, J_DIM, K_DIM],
+        )
+        self._omega_from_mass_convergence = stencil_factory.from_dims_halo(
+            omega_from_mass_convergence,
+            compute_dims=[I_DIM, J_DIM, K_DIM],
+        )
+        self._cumulative_omega_sum = stencil_factory.from_dims_halo(
+            cumulative_omega_sum,
+            compute_dims=[I_DIM, J_DIM, K_DIM],
+        )
+        self._copy_delp_to_omga = stencil_factory.from_dims_halo(
+            copy,
+            compute_dims=[I_DIM, J_DIM, K_DIM],
+        )
+        self._adv_pe_for_omega = adv_pe.AdvectivePressureForOmega(
+            stencil_factory,
+            quantity_factory=quantity_factory,
+            grid_data=grid_data,
+            grid_type=config.grid_type,
         )
 
         self._p_grad_c_x = stencil_factory.from_origin_domain(
@@ -556,7 +633,7 @@ class AcousticDynamics(NDSLRuntime):
                 rarea=grid_data.rarea,
                 nmax=nf_ke,
             )
-        if config.rf_fast:
+        if config.rf_fast and config.tau > 0:
             self._rayleigh_damping = ray_fast.RayleighDamping(
                 stencil_factory,
                 quantity_factory,
@@ -620,9 +697,11 @@ class AcousticDynamics(NDSLRuntime):
         #       because they are not used. double-check and correct as needed.
         self._ut = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
         self._vt = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
-        self._pem = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
+        # pem[:. :, -1] is the surface pressure
+        self._pem = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM])
         self._pk3 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
         self._dpx = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
+        self._om2d = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
 
         self._ws3 = self.make_local(quantity_factory, [I_DIM, J_DIM])
 
@@ -701,7 +780,7 @@ class AcousticDynamics(NDSLRuntime):
             if it == 0:
                 self._halo_updaters.delp__pt.wait()
 
-            if it == n_split - 1 and end_step:
+            if it == n_split - 1 and end_step:  # noqa: SIM102
                 if self.config.use_old_omega:
                     self._interface_pressure_from_toa_pressure_and_thickness(
                         state.delp,
@@ -803,6 +882,9 @@ class AcousticDynamics(NDSLRuntime):
             self._halo_updaters.uc__vc.wait()
             # use the computed c-grid winds to evolve the d-grid winds forward
             # by 1 timestep
+            last_step = it == n_split - 1 and end_step
+            if last_step and not self.config.use_old_omega:
+                self._copy_delp_to_omga(state.delp, state.omga)
             self.dgrid_shallow_water_lagrangian_dynamics(
                 delpc=self._vt,
                 delp=state.delp,
@@ -830,6 +912,14 @@ class AcousticDynamics(NDSLRuntime):
                 diss_est=state.diss_estd,
                 dt=dt_acoustic_substep,
             )
+            if last_step and not self.config.use_old_omega:
+                self._omega_from_mass_convergence(
+                    state.omga,
+                    self._xfx,
+                    self._yfx,
+                    self.grid_data.rarea,
+                    Float(1.0) / dt_acoustic_substep,
+                )
             # note that uc and vc are not needed at all past this point.
             # they will be re-computed from scratch on the next acoustic timestep.
 
@@ -904,7 +994,7 @@ class AcousticDynamics(NDSLRuntime):
                     akap=self._akap,
                 )
 
-            if self.config.rf_fast:
+            if self.config.rf_fast and self.config.tau > 0:
                 # TODO: Pass through ks, or remove, inconsistent representation vs
                 # Fortran.
                 self._rayleigh_damping(
@@ -925,6 +1015,23 @@ class AcousticDynamics(NDSLRuntime):
             else:
                 if self.config.grid_type < 4:
                     self._halo_updaters.interface_uc__vc.interface()
+
+            if last_step:
+                if self.config.use_old_omega:
+                    self._omega_from_pe_pem(
+                        state.pe,
+                        self._pem,
+                        state.omga,
+                        Float(1.0) / dt_acoustic_substep,
+                    )
+                    self._adv_pe_for_omega(
+                        state.ua,
+                        state.va,
+                        self._pem,
+                        state.omga,
+                    )
+                else:
+                    self._cumulative_omega_sum(state.omga, self._om2d)
 
         if self._do_del2cubed:
             self._halo_updaters.heat_source.update()

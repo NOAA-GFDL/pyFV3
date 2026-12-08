@@ -245,7 +245,7 @@ class TranslateFVDynamics(ParallelTranslateBaseSlicing):
         # making sure we init DycoreState with the exact set of variables
         accepted_keys = [_field.name for _field in fields(DycoreState)]
         to_delete = []
-        for name in input_storages.keys():
+        for name in input_storages:
             if name not in accepted_keys:
                 to_delete.append(name)
         for name in to_delete:
@@ -253,6 +253,7 @@ class TranslateFVDynamics(ParallelTranslateBaseSlicing):
         state = DycoreState.init_from_storages(
             storages=input_storages,
             quantity_factory=self.grid.quantity_factory,
+            allow_mismatch_float_precision=True,
         )
         return state
 

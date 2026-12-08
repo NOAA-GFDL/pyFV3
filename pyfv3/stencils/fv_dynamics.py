@@ -41,6 +41,7 @@ from pyfv3.stencils.compute_total_energy import ComputeTotalEnergy
 from pyfv3.stencils.del2cubed import HyperdiffusionDamping
 from pyfv3.stencils.dyn_core import AcousticDynamics
 from pyfv3.stencils.neg_adj3 import AdjustNegativeTracerMixingRatio
+from pyfv3.stencils.rayleigh_friction import RayleighFriction, RayleighSuper
 from pyfv3.stencils.remapping import LagrangianToEulerian
 from pyfv3.stencils.remapping_GEOS import LagrangianToEulerian_GEOS
 from pyfv3.tracers import FVTracers, FVTracersAxisName
@@ -164,7 +165,7 @@ class DryMassRoundOff(NDSLRuntime):
 
 
 def _increment_stencil(
-    value: FloatField,
+    value: FloatField64,
     increment: FloatField,
 ):
     with computation(PARALLEL), interval(...):
@@ -198,7 +199,7 @@ def pt_to_potential_density_pt(
         pt = pt * (1.0 + dp_initial) * (1.0 - q_con) / pkz
 
 
-def _reset_to_zero(field: FloatField):
+def _reset_to_zero(field: FloatField64):
     with computation(PARALLEL), interval(...):
         field = 0
 
@@ -303,6 +304,17 @@ class DynamicalCore(NDSLRuntime):
                 "but only the following where given:\n"
                 f" {FVTracers.mapping.keys()}"
             )
+
+        # Adjust pt
+        if config.adiabatic:
+            raise NotImplementedError(
+                "Dynamical Core (fv_dynamics): Adiabatic pt adjust is not implemented."
+            )
+        else:
+            if config.hydrostatic:
+                raise NotImplementedError(
+                    "Dynamical Core (fv_dynamics): Hydrostatic pt adjust is not implemented."
+                )
 
         self._comm = comm
         self.comm_rank = comm.rank
@@ -418,6 +430,20 @@ class DynamicalCore(NDSLRuntime):
             config.c2l_ord,
             comm,
         )
+        self._rayleigh_friction = None
+        if not config.acoustic_dynamics.rf_fast and config.acoustic_dynamics.tau > 0:
+            rayleigh_cls = RayleighSuper if config.grid_type < 4 else RayleighFriction
+            self._rayleigh_friction = rayleigh_cls(
+                state=state,
+                stencil_factory=stencil_factory,
+                quantity_factory=quantity_factory,
+                grid_data=grid_data,
+                comm=comm,
+                grid_type=config.grid_type,
+                rf_cutoff=config.acoustic_dynamics.rf_cutoff,
+                tau=config.acoustic_dynamics.tau,
+                ptop=self._ptop,
+            )
         self._cappa = self.acoustic_dynamics.cappa
 
         if not (not self.config.inline_q and NQ != 0):
@@ -592,33 +618,26 @@ class DynamicalCore(NDSLRuntime):
                 te_2d=self._te0_2d,
             )
 
-        # Rayleigh fast
-        if (
-            not self.config.hydrostatic
-            and not self.config.acoustic_dynamics.rf_fast
-            and self.config.acoustic_dynamics.tau > 0
-        ):
-            raise NotImplementedError(
-                "Dynamical Core (fv_dynamics): Rayleigh Friction is not implemented."
+        # Rayleigh friction once per timestep when RF_fast is false and tau > 0
+        if self._rayleigh_friction is not None:
+            self._rayleigh_friction(
+                u=state.u,
+                v=state.v,
+                w=state.w,
+                pt=state.pt,
+                delz=state.delz,
+                pfull=self._pfull,
+                dt=self._timestep,
             )
 
         # Adjust pt
-        if self.config.adiabatic:
-            raise NotImplementedError(
-                "Dynamical Core (fv_dynamics): Adiabatic pt adjust is not implemented."
+        if not self.config.adiabatic and not self.config.hydrostatic:
+            self._pt_to_potential_density_pt(
+                state.pkz,
+                self._dp_initial,
+                state.q_con,
+                state.pt,
             )
-        else:
-            if self.config.hydrostatic:
-                raise NotImplementedError(
-                    "Dynamical Core (fv_dynamics): Hydrostatic pt adjust is not implemented."
-                )
-            else:
-                self._pt_to_potential_density_pt(
-                    state.pkz,
-                    self._dp_initial,
-                    state.q_con,
-                    state.pt,
-                )
 
         self.dry_mass_control.reset(pe=state.pe)
 

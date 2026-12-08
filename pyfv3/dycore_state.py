@@ -16,7 +16,7 @@ from ndsl.constants import (
     K_DIM,
     K_INTERFACE_DIM,
 )
-from ndsl.dsl.typing import Float
+from ndsl.dsl.typing import Float, Float64
 from ndsl.restart._legacy_restart import open_restart
 from ndsl.typing import Communicator
 from pyfv3.tracers import FVTracers, FVTracersAxisName
@@ -240,6 +240,7 @@ class DycoreState:
             "units": "unknown",
             "n_halo": 0,
             "intent": "inout",
+            "dtype": Float64,
         }
     )
     mfyd: Quantity = field(
@@ -249,6 +250,7 @@ class DycoreState:
             "units": "unknown",
             "n_halo": 0,
             "intent": "inout",
+            "dtype": Float64,
         }
     )
     cxd: Quantity = field(
@@ -258,6 +260,7 @@ class DycoreState:
             "units": "",
             "n_halo": (0, 3),
             "intent": "inout",
+            "dtype": Float64,
         }
     )
     cyd: Quantity = field(
@@ -267,6 +270,7 @@ class DycoreState:
             "units": "",
             "n_halo": (3, 0),
             "intent": "inout",
+            "dtype": Float64,
         }
     )
     diss_estd: Quantity = field(
