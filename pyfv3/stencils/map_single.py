@@ -213,36 +213,38 @@ def lagrangian_contributions_interp(
             pfac0 = (pe2 - pe1[0, 0, INDEX_LM1]) / (
                 pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LM1 - 1]
             )
-            q_temp = q[0, 0, INDEX_LM1] + (
-                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LM1 - 1]
-            ) * pfac0
+            q_temp = (
+                q[0, 0, INDEX_LM1]
+                + (q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LM1 - 1]) * pfac0
+            )
 
         elif LP0 == km and gmao_bot:
             # Interpolate linearly between levels km-1 => km
             pfac0 = (pe2 - pe1[0, 0, INDEX_LP0]) / (
                 pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LP0]
             )
-            q_temp = q[0, 0, INDEX_LP0] + (
-                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]
-            ) * pfac0
+            q_temp = (
+                q[0, 0, INDEX_LP0] + (q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]) * pfac0
+            )
 
         elif LM1 == 1 and LP0 == 1 and gmao_top:
             # Extrapolate linearly above first model level
             pfac0 = (pe2 - pe1[0, 0, INDEX_LM1]) / (
                 pe1[0, 0, INDEX_LM1 + 1] - pe1[0, 0, INDEX_LM1]
             )
-            q_temp = q[0, 0, INDEX_LM1] + (
-                q[0, 0, INDEX_LM1 + 1] - q[0, 0, INDEX_LM1]
-            ) * pfac0
+            q_temp = (
+                q[0, 0, INDEX_LM1]
+                + (q[0, 0, INDEX_LM1 + 1] - q[0, 0, INDEX_LM1]) * pfac0
+            )
 
         elif LM1 == 1 and gmao_top:
             # Interpolate linearly between levels 1 => 2
             pfac0 = (pe2 - pe1[0, 0, INDEX_LP0]) / (
                 pe1[0, 0, INDEX_LM1] - pe1[0, 0, INDEX_LP0]
             )
-            q_temp = q[0, 0, INDEX_LP0] + (
-                q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]
-            ) * pfac0
+            q_temp = (
+                q[0, 0, INDEX_LP0] + (q[0, 0, INDEX_LM1] - q[0, 0, INDEX_LP0]) * pfac0
+            )
 
         else:
             while pe2 < pe1[0, 0, lev] or pe2 > pe1[0, 0, lev + 1]:

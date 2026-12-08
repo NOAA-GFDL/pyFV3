@@ -136,8 +136,12 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         # and pe_pk_delp_peln are only within a K_DIM field's declared extent
         # if it is interface-typed; otherwise the pt map reads a stale
         # pn1/pn2 surface slot at the bottom row and bottom two levels diverge.
-        self._pn1 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
-        self._pn2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pn1 = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
+        )
+        self._pn2 = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
+        )
         self._pe0 = self.make_local(
             quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
         )
@@ -155,7 +159,9 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         )
         # pk2 is also interface-indexed (Fortran pk2(is:ie,km+1); surface and
         # top are copied from the input pk in pe_pk_delp_peln)
-        self._pk2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pk2 = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
+        )
 
         self._phis = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM])
 
