@@ -29,7 +29,7 @@ from ndsl.dsl.typing import (
     FloatField64,
     FloatFieldIJ64,
 )
-from ndsl.grid import DampingCoefficients, GridData
+from ndsl.grid import DampingCoefficients, GridData, MetricTerms
 from ndsl.performance import Timer
 from ndsl.stencils import copy
 from ndsl.stencils.c2l_ord import CubedToLatLon
@@ -214,6 +214,7 @@ class DynamicalCore(NDSLRuntime):
         phis: Quantity,
         state: DycoreState,
         timestep: timedelta,
+        metric_terms: MetricTerms | None = None,
     ):
         """
         Args:
@@ -227,6 +228,8 @@ class DynamicalCore(NDSLRuntime):
             phis: surface geopotential height
             state: model state
             timestep: model timestep
+            metric_terms: optional, gives the old-omega calculation (adv_pe) access
+                to the 64-bit grid, as in Fortran. Defaults to the GridData lon/lat.
         """
 
         super().__init__(stencil_factory)
@@ -407,6 +410,7 @@ class DynamicalCore(NDSLRuntime):
             config=self.config.acoustic_dynamics,
             phis=self._phis,
             state=state,
+            metric_terms=metric_terms,
         )
         self._hyperdiffusion = HyperdiffusionDamping(
             stencil_factory,

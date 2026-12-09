@@ -37,7 +37,7 @@ from ndsl.dsl.gt4py import (
     interval,
 )
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
-from ndsl.grid import DampingCoefficients, GridData
+from ndsl.grid import DampingCoefficients, GridData, MetricTerms
 from ndsl.stencils import copy
 from ndsl.typing import Communicator
 from pyfv3._config import AcousticDynamicsConfig
@@ -429,6 +429,7 @@ class AcousticDynamics(NDSLRuntime):
         config: AcousticDynamicsConfig,
         phis: FloatFieldIJ,
         state,  # [DaCe] hack to get around quantity as parameters for halo updates
+        metric_terms: MetricTerms | None = None,
     ):
         """
         Args:
@@ -578,12 +579,14 @@ class AcousticDynamics(NDSLRuntime):
             copy,
             compute_dims=[I_DIM, J_DIM, K_DIM],
         )
-        self._adv_pe_for_omega = adv_pe.AdvectivePressureForOmega(
-            stencil_factory,
-            quantity_factory=quantity_factory,
-            grid_data=grid_data,
-            grid_type=config.grid_type,
-        )
+        if config.use_old_omega:
+            self._adv_pe_for_omega = adv_pe.AdvectivePressureForOmega(
+                stencil_factory,
+                quantity_factory=quantity_factory,
+                grid_data=grid_data,
+                grid_type=config.grid_type,
+                metric_terms=metric_terms,
+            )
 
         self._p_grad_c_x = stencil_factory.from_origin_domain(
             p_grad_c_stencil_x,

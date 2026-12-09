@@ -14,9 +14,9 @@ from ndsl.constants import (
 from ndsl.dsl.gt4py import PARALLEL, computation, interval, sqrt
 from ndsl.dsl.typing import Float, FloatField, FloatFieldK
 from ndsl.grid import GridData
-from ndsl.stencils.c2l_ord import CubedToLatLon
 from ndsl.typing import Communicator
 from pyfv3.dycore_state import DycoreState
+from pyfv3.stencils.c2l_ord2 import CubedToLatLonOrd2
 from pyfv3.stencils.ray_fast import compute_rf_vals
 
 SDAY = Float(86400.0)
@@ -214,14 +214,8 @@ class RayleighFriction(NDSLRuntime):
         self._ptop = Float(ptop)
         self._rcv = Float(1.0) / (constants.CP_AIR - constants.RDGAS)
 
-        self._cubed_to_latlon = CubedToLatLon(
-            state,
-            stencil_factory,
-            quantity_factory,
-            grid_data,
-            grid_type,
-            2,
-            comm,
+        self._cubed_to_latlon = CubedToLatLonOrd2(
+            stencil_factory, grid_data, grid_type
         )
 
         extended_origin = grid_indexing.origin_compute(add=(-1, -1, 0))
@@ -338,14 +332,8 @@ class RayleighSuper(NDSLRuntime):
         self._ptop = Float(ptop)
         self._rcv = Float(1.0) / (constants.CP_AIR - constants.RDGAS)
 
-        self._cubed_to_latlon = CubedToLatLon(
-            state,
-            stencil_factory,
-            quantity_factory,
-            grid_data,
-            grid_type,
-            2,
-            comm,
+        self._cubed_to_latlon = CubedToLatLonOrd2(
+            stencil_factory, grid_data, grid_type
         )
 
         extended_origin = grid_indexing.origin_compute(add=(-1, -1, 0))
