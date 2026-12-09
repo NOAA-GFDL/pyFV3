@@ -232,7 +232,6 @@ class GeosDycoreWrapper:
                 timestep=timedelta(seconds=self.dycore_state.bdt),
                 phis=self.dycore_state.phis,
                 state=self.dycore_state,
-                metric_terms=metric_terms,
             )
 
         is_gpu_backend = self.backend.is_gpu_backend()

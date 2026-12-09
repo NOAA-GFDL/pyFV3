@@ -1,88 +1,30 @@
-import numpy as np
-
 from ndsl import NDSLRuntime, Quantity, QuantityFactory, StencilFactory
 from ndsl.constants import I_DIM, I_INTERFACE_DIM, J_DIM, J_INTERFACE_DIM, K_DIM
 from ndsl.dsl.gt4py import PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import interval
-from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldIJ64
-from ndsl.grid import GridData, MetricTerms
-from ndsl.grid.gnomonic import lon_lat_to_xyz, normalize_xyz, xyz_midpoint
+from ndsl.dsl.typing import FloatField, FloatFieldIJ
+from ndsl.grid import GridData
 from pyfv3.stencils.a2b_ord2 import AGrid2BGridSecondOrder
 
 
-def _cartesian_metrics(
-    quantity_factory: QuantityFactory,
-    grid_data: GridData,
-    metric_terms: MetricTerms | None,
-):
+def _cartesian_component(quantity: Quantity, component: int) -> Quantity:
     """
-    Unit vectors needed by the old-omega advective term (Fortran gridstruct%ec1,
-    ec2, en1, en2), built the way fv_grid_utils does it: from the corner
-    coordinates in 64-bit (R_GRID) precision.
+    Extract one 2D component of a [*, *, 3] cartesian metric Quantity.
 
-    Only the compute domain is meaningful, halo values are not used by adv_pe.
-
-    Returns four lists (ec1, ec2, en1, en2) of three float64 Quantities
-    (x, y, z components), on [I, J], [I, J], [I, J+1] and [I+1, J] respectively.
+    Mirrors GridData._fC_from_data:
+        builds a new Quantity sharing the horizontal metadata of the source field.
     """
-    np_module = grid_data.lon.np
-    if metric_terms is not None:
-        # 64-bit corner lon/lat, as in the Fortran (R_GRID)
-        lon = metric_terms._grid_64[:, :, 0]
-        lat = metric_terms._grid_64[:, :, 1]
-    else:
-        lon = grid_data.lon[:]
-        lat = grid_data.lat[:]
-    xyz = lon_lat_to_xyz(
-        np_module.asarray(lon, dtype=np.float64),
-        np_module.asarray(lat, dtype=np.float64),
-        np_module,
-    )
-    cross = np_module.cross
-
-    # Halo corners have coincident points, which normalize to NaN: not used.
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return _unit_vectors(quantity_factory, xyz, cross)
-
-
-def _unit_vectors(quantity_factory: QuantityFactory, xyz, cross):
-    # ec1, ec2: cell-center unit vectors (Fortran get_center_vect)
-    center = xyz_midpoint(xyz[:-1, :-1], xyz[1:, :-1], xyz[:-1, 1:], xyz[1:, 1:])
-    p3 = cross(
-        xyz_midpoint(xyz[1:, :-1], xyz[1:, 1:]),
-        xyz_midpoint(xyz[:-1, :-1], xyz[:-1, 1:]),
-    )
-    ec1 = normalize_xyz(cross(center, p3))
-    p3 = cross(
-        xyz_midpoint(xyz[:-1, 1:], xyz[1:, 1:]),
-        xyz_midpoint(xyz[:-1, :-1], xyz[1:, :-1]),
-    )
-    ec2 = normalize_xyz(cross(center, p3))
-
-    # en1, en2: edge unit normals (Fortran en1/en2 in fv_grid_utils)
-    en1 = normalize_xyz(cross(xyz[:-1, :], xyz[1:, :]))
-    en2 = normalize_xyz(cross(xyz[:, 1:], xyz[:, :-1]))
-
-    def to_quantities(array, dims):
-        components = []
-        for n in range(3):
-            quantity = quantity_factory.zeros(
-                dims,
-                "",
-                dtype=np.float64,
-                allow_mismatch_float_precision=True,
-            )
-            ni, nj = array.shape[:2]
-            quantity[:ni, :nj] = array[:, :, n]
-            components.append(quantity)
-        return components
-
-    return (
-        to_quantities(ec1, [I_DIM, J_DIM]),
-        to_quantities(ec2, [I_DIM, J_DIM]),
-        to_quantities(en1, [I_DIM, J_INTERFACE_DIM]),
-        to_quantities(en2, [I_INTERFACE_DIM, J_DIM]),
+    data = quantity.np.ascontiguousarray(quantity[:, :, component])
+    return Quantity(
+        data,
+        dims=quantity.dims[:-1],
+        units=quantity.units,
+        origin=quantity.origin[:-1],
+        extent=quantity.extent[:-1],
+        backend=quantity.backend,
+        allow_mismatch_float_precision=True,
+        number_of_halo_points=quantity.metadata.n_halo,
     )
 
 
@@ -94,12 +36,12 @@ def vect_wind(up, vp, ec1, ec2):
 def wind_vectors_cubed(
     ua: FloatField,
     va: FloatField,
-    ec1_x: FloatFieldIJ64,
-    ec1_y: FloatFieldIJ64,
-    ec1_z: FloatFieldIJ64,
-    ec2_x: FloatFieldIJ64,
-    ec2_y: FloatFieldIJ64,
-    ec2_z: FloatFieldIJ64,
+    ec1_x: FloatFieldIJ,
+    ec1_y: FloatFieldIJ,
+    ec1_z: FloatFieldIJ,
+    ec2_x: FloatFieldIJ,
+    ec2_y: FloatFieldIJ,
+    ec2_z: FloatFieldIJ,
     v3_x: FloatField,
     v3_y: FloatField,
     v3_z: FloatField,
@@ -128,6 +70,16 @@ def pin_from_pem(pem: FloatField, pin: FloatField):
         pin = pem[0, 0, 1]
 
 
+@gtfunction
+def green_grad(pb, dx, dy, en1, en2):
+    """
+    Gradient of a corner-interpolated field by Green's theorem.
+    """
+    pdx = (pb + pb[1, 0, 0]) * dx * en1
+    pdy = (pb + pb[0, 1, 0]) * dy * en2
+    return pdx[0, 1, 0] - pdx - pdy + pdy[1, 0, 0]
+
+
 def adv_pe_update(
     omga: FloatField,
     pb: FloatField,
@@ -136,27 +88,21 @@ def adv_pe_update(
     v3_z: FloatField,
     dx: FloatFieldIJ,
     dy: FloatFieldIJ,
-    en1_x: FloatFieldIJ64,
-    en1_y: FloatFieldIJ64,
-    en1_z: FloatFieldIJ64,
-    en2_x: FloatFieldIJ64,
-    en2_y: FloatFieldIJ64,
-    en2_z: FloatFieldIJ64,
+    en1_x: FloatFieldIJ,
+    en1_y: FloatFieldIJ,
+    en1_z: FloatFieldIJ,
+    en2_x: FloatFieldIJ,
+    en2_y: FloatFieldIJ,
+    en2_z: FloatFieldIJ,
     rarea: FloatFieldIJ,
 ):
     """
     Advective term of the omega equation.
     """
     with computation(PARALLEL), interval(...):
-        pdx_x: Float = (pb + pb[1, 0, 0]) * dx * en1_x
-        pdx_y: Float = (pb + pb[1, 0, 0]) * dx * en1_y
-        pdx_z: Float = (pb + pb[1, 0, 0]) * dx * en1_z
-        pdy_x: Float = (pb + pb[0, 1, 0]) * dy * en2_x
-        pdy_y: Float = (pb + pb[0, 1, 0]) * dy * en2_y
-        pdy_z: Float = (pb + pb[0, 1, 0]) * dy * en2_z
-        grad_x = pdx_x[0, 1, 0] - pdx_x - pdy_x + pdy_x[1, 0, 0]
-        grad_y = pdx_y[0, 1, 0] - pdx_y - pdy_y + pdy_y[1, 0, 0]
-        grad_z = pdx_z[0, 1, 0] - pdx_z - pdy_z + pdy_z[1, 0, 0]
+        grad_x = green_grad(pb, dx, dy, en1_x, en2_x)
+        grad_y = green_grad(pb, dx, dy, en1_y, en2_y)
+        grad_z = green_grad(pb, dx, dy, en1_z, en2_z)
         omga = omga + 0.5 * rarea * (v3_x * grad_x + v3_y * grad_y + v3_z * grad_z)
 
 
@@ -166,10 +112,10 @@ class AdvectivePressureForOmega(NDSLRuntime):
 
     Fortran name is adv_pe (dyn_core.F90).
 
-    NDSL's GridData does not provide the cartesian unit vectors this needs
-    (ec1, ec2 at cell centers, en1/en2 edge normals), so they are built here from
-    the corner longitudes/latitudes. Pass `metric_terms` to use the 64-bit grid,
-    as the Fortran does; otherwise the (model precision) GridData lon/lat is used.
+    Requires the cartesian metric vectors on GridData:
+        ec1, ec2: [I_DIM, J_DIM, 3] unit vectors at cell centers
+        en1: [I_DIM, J_INTERFACE_DIM, 3] J-edge unit vectors
+        en2: [I_INTERFACE_DIM, J_DIM, 3] I-edge unit vectors
     """
 
     def __init__(
@@ -178,23 +124,17 @@ class AdvectivePressureForOmega(NDSLRuntime):
         quantity_factory: QuantityFactory,
         grid_data: GridData,
         grid_type: int,
-        metric_terms: MetricTerms | None = None,
     ):
         super().__init__(stencil_factory)
-
-        if grid_type >= 3:
-            raise NotImplementedError(
-                "adv_pe: the edge normals (en1, en2) are not defined by the Fortran"
-                f" for grid_type {grid_type}, only grid_type < 3 is supported."
-            )
 
         self._a2b_ord2 = AGrid2BGridSecondOrder(
             stencil_factory, quantity_factory, grid_data, grid_type
         )
 
-        self._ec1, self._ec2, self._en1, self._en2 = _cartesian_metrics(
-            quantity_factory, grid_data, metric_terms
-        )
+        self._ec1 = [_cartesian_component(grid_data.ec1, n) for n in range(3)]
+        self._ec2 = [_cartesian_component(grid_data.ec2, n) for n in range(3)]
+        self._en1 = [_cartesian_component(grid_data.en1, n) for n in range(3)]
+        self._en2 = [_cartesian_component(grid_data.en2, n) for n in range(3)]
 
         self._dx = grid_data.dx
         self._dy = grid_data.dy
