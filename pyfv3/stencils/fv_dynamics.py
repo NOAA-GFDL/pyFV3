@@ -65,12 +65,6 @@ class DryMassRoundOff(NDSLRuntime):
             method_to_orchestrate="reset",
         )
 
-        orchestrate(
-            obj=self,
-            config=stencil_factory.config.dace_config,
-            method_to_orchestrate="apply",
-        )
-
         self._psx_2d = self.make_local(
             quantity_factory,
             [I_DIM, J_DIM],
@@ -158,7 +152,7 @@ class DryMassRoundOff(NDSLRuntime):
     def reset(self, pe: FloatField):
         self._reset(dpx=self.dpx, psx_2d=self._psx_2d, pe=pe)
 
-    def apply(self, pe: FloatField):
+    def __call__(self, pe: FloatField):
         self._apply_dpx_to_psx(self.dpx, self._dpx0_2d, self._psx_2d)
         self._pe_halo_updater.update()
         self._apply_psx_to_pe(self._psx_2d, pe)
@@ -675,7 +669,7 @@ class DynamicalCore(NDSLRuntime):
                     self._copy_cast(self._cx_f64, self._cx_local)
                     self._copy_cast(self._cy_f64, self._cy_local)
                 if last_step and self.config.hydrostatic:
-                    self.dry_mass_control.apply(state.pe)
+                    self.dry_mass_control(state.pe)
             if self.config.z_tracer:
                 with timer.clock("TracerAdvection"):
                     self.tracer_advection(
