@@ -1043,7 +1043,8 @@ class AcousticDynamics(NDSLRuntime):
             self._hyperdiffusion(self.heat_source, cd)
             if not self.config.hydrostatic:
                 delt_time_factor = np.abs(
-                    dt_acoustic_substep * Float(self.config.delt_max),
+                    Float(timestep / self.config.k_split)
+                    * Float(self.config.delt_max),
                     dtype=Float,
                 )
                 # TODO: it looks like state.pkz is being used as a temporary here,
