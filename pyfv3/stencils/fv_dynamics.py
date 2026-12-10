@@ -271,6 +271,14 @@ class DynamicalCore(NDSLRuntime):
                 f" nwat=={config.nwat} is not implemented."
                 " Only nwat=0, 3 or 6 has been implemented."
             )
+        if config.q_split != 0:
+            raise NotImplementedError(
+                "Dynamical core (fv_dynamics): q_split != 0 is not implemented."
+                " Fortran switches to tracer_2d (sub-cycled tracer advection)"
+                " when q_split != 0; only z_tracer=True with q_split=0 is ported."
+            )
+        if not config.z_tracer:
+            raise NotImplementedError("z_tracer=False is not implemented")
 
         # Implemented dynamics options require those tracers to be present at minima
         # this is a more granular list than carried by the `nwat` single integer
@@ -680,8 +688,6 @@ class DynamicalCore(NDSLRuntime):
                         x_courant=self._cx_local,
                         y_courant=self._cy_local,
                     )
-            else:
-                raise NotImplementedError("z_tracer=False is not implemented")
 
             # 1 is shallow water model, don't need vertical remapping
             # 2 and 3 are also simple baroclinic models that don't need

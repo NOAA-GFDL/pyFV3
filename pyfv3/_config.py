@@ -63,6 +63,9 @@ class RemappingConfig:
     gmao_remap: Int = DEFAULT_INT
     gmao_top_bc: bool = DEFAULT_BOOL
     gmao_bot_bc: bool = DEFAULT_BOOL
+    fill_dp: bool = DEFAULT_BOOL
+    fill_wz: bool = DEFAULT_BOOL
+    reproduce_sum: bool = DEFAULT_BOOL
 
     @property
     def hydrostatic(self) -> bool:
@@ -182,10 +185,13 @@ class DynamicalCoreConfig:
     d_ext: Float = DEFAULT_FLOAT
     dddmp: Float = DEFAULT_FLOAT
     delt_max: Float = DEFAULT_FLOAT
+    adjust_dry_mass: bool = DEFAULT_BOOL
     do_adiabatic_init: bool = DEFAULT_BOOL
     do_sat_adj: bool = DEFAULT_BOOL
     do_vort_damp: bool = DEFAULT_BOOL
     fill: bool = DEFAULT_BOOL
+    fill_dp: bool = DEFAULT_BOOL
+    fill_wz: bool = DEFAULT_BOOL
     gmao_bot_bc: bool = DEFAULT_BOOL
     gmao_remap: Int = DEFAULT_INT
     gmao_top_bc: bool = DEFAULT_BOOL
@@ -209,7 +215,9 @@ class DynamicalCoreConfig:
     ntiles: Int = DEFAULT_INT
     nwat: Int = DEFAULT_INT
     p_fac: Float = DEFAULT_FLOAT
+    q_split: Int = DEFAULT_INT
     remap_option: Int = DEFAULT_INT
+    reproduce_sum: bool = DEFAULT_BOOL
     rf_cutoff: Float = DEFAULT_FLOAT
     tau: Float = DEFAULT_FLOAT
     vtdm4: Float = DEFAULT_FLOAT
@@ -506,4 +514,7 @@ class DynamicalCoreConfig:
             gmao_remap=self.gmao_remap,
             gmao_top_bc=self.gmao_top_bc,
             gmao_bot_bc=self.gmao_bot_bc,
+            fill_dp=self.fill_dp,
+            fill_wz=self.fill_wz,
+            reproduce_sum=self.reproduce_sum,
         )
