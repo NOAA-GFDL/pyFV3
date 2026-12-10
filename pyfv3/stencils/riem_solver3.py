@@ -168,7 +168,10 @@ class NonhydrostaticVerticalSolver(NDSLRuntime):
             n_halo=0,
         )
         if config.a_imp <= 0.999:
-            raise NotImplementedError("a_imp <= 0.999 is not implemented")
+            raise NotImplementedError(
+                "a_imp <= 0.999 is not implemented, "
+                "this requires porting `m_split` as well"
+            )
 
         self._delta_mass = self.make_local(
             quantity_factory,
