@@ -122,7 +122,7 @@ def sim1_solver(
                 0, 0, 1
             ]
     with computation(PARALLEL), interval(0, -1):
-        maxp = p_fac * pm if p_fac * delta_mass > p1 + pm else p1 + pm
+        maxp = max(p1 + pm, p_fac * pm)
         dz = (
             -delta_mass
             * constants.RDGAS

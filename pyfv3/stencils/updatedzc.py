@@ -1,6 +1,6 @@
 from ndsl import NDSLRuntime, Quantity, QuantityFactory, StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
-from ndsl.dsl.gt4py import BACKWARD, FORWARD, PARALLEL, computation, interval
+from ndsl.dsl.gt4py import FORWARD, PARALLEL, computation, interval
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK
 from ndsl.stencils import corners
 
@@ -115,12 +115,15 @@ def compute_gz_ws(
         gz = (gz_y * area + (fx - fx[1, 0, 0]) + (fy - fy[0, 1, 0])) / (
             area + (xfx - xfx[1, 0, 0]) + (yfx - yfx[0, 1, 0])
         )
-    with computation(FORWARD), interval(...):
+    # enforce monotonicity of height to prevent blowup; unlike update_dz_d,
+    # update_dz_c limits interfaces k=1..npz including the surface
+    with computation(FORWARD), interval(1, None):
+        gz_km1 = gz[0, 0, -1] - dz_min
+        gz = min(gz_km1, gz)
+    # ws is derived from the limited surface height
+    with computation(PARALLEL), interval(-1, None):
         rdt = 1.0 / dt
         ws = (zs - gz) * rdt
-    with computation(BACKWARD), interval(0, -1):
-        gz_kp1 = gz[0, 0, 1] + dz_min
-        gz = gz if gz > gz_kp1 else gz_kp1
 
 
 class UpdateGeopotentialHeightOnCGrid(NDSLRuntime):
