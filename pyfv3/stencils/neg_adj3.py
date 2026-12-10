@@ -34,7 +34,7 @@ def fix_negative_ice(qvapor, qice, qsnow, qgraupel, qrain, qliquid, pt, lcpk, ic
     if qgraupel < 0.0 and qrain > 0.0:
         dq = qrain if qrain < -qgraupel else -qgraupel
         qgraupel = qgraupel + dq
-        qliquid = qliquid - dq
+        qrain = qrain - dq
         pt = pt + dq * icpk  # conserve total energy
     # If qgraupel is still negative then borrow from cloud water: phase change
     if qgraupel < 0.0 and qliquid > 0.0:
