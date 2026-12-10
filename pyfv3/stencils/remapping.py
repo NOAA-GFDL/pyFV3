@@ -30,7 +30,7 @@ from pyfv3.stencils.saturation_adjustment import SatAdjust3d
 from pyfv3.tracers import FVTracers
 
 # TODO: Should this be set here or in global_constants?
-CONSV_MIN = 0.001
+CONSV_MIN = Float(0.001)
 
 
 def init_pe(pe: FloatField, pe1: FloatField, pe2: FloatField, ptop: Float):
