@@ -209,6 +209,16 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             domain=grid_indexing.domain_compute(add=(0, 0, -1)),
         )
 
+        if config.fill_dp or config.fill_wz:
+            raise NotImplementedError(
+                "Remapping GEOS: fill_dp/fill_wz are not implemented"
+            )
+        # Dev TODO: implement reproduce_sum
+        # if config.reproduce_sum:
+        #     raise NotImplementedError(
+        #         "Remapping GEOS: reproduce_sum=True (BITWISE_EXACT_SUM)"
+        #     )
+
         self._map_single_pt = MapSingle(
             stencil_factory,
             quantity_factory,
@@ -216,8 +226,8 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             mode=1,
             dims=[I_DIM, J_DIM, K_DIM],
             interpolate_contribution=True,
-            gmao_top_bc=True,
-            gmao_bot_bc=True,
+            gmao_top_bc=config.gmao_top_bc,
+            gmao_bot_bc=config.gmao_bot_bc,
         )
 
         self._mapn_tracer = MapNTracer(

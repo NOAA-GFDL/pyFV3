@@ -509,6 +509,9 @@ class LagrangianToEulerian(NDSLRuntime):
             dims=[I_DIM, J_DIM, K_DIM],
         )
 
+        if config.fill_dp or config.fill_wz:
+            raise NotImplementedError("Remapping: fill_dp/fill_wz are not implemented")
+
         self._mapn_tracer = MapNTracer(
             stencil_factory,
             quantity_factory,
