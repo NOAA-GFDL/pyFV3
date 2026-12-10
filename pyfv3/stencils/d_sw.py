@@ -18,7 +18,7 @@ from pyfv3.stencils.xtp_u import advect_u_along_x
 from pyfv3.stencils.ytp_v import advect_v_along_y
 from pyfv3.version import IS_GEOS
 
-dcon_threshold = 1e-5
+dcon_threshold = Float(1e-5)
 
 
 def flux_capacitor(
@@ -1066,7 +1066,7 @@ class DGridShallowWaterLagrangianDynamics:
             uc (in): C-grid x-velocity
             vc (in): C-grid y-velocity
             ua (in): A-grid x-velocity
-            va (in) A-grid y-velocity
+            va (in): A-grid y-velocity
             divgd (inout): D-grid horizontal divergence, used for divergence
                 damping. TODO: Variable gets re-used for other purposes causing
                 it to be inout, can we refactor those?

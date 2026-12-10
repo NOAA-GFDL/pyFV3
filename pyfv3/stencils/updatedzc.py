@@ -1,13 +1,10 @@
-import ndsl.constants as constants
 from ndsl import Quantity, QuantityFactory, StencilFactory
-from ndsl.constants import I_DIM, J_DIM, K_DIM
+from ndsl.constants import DZ_MIN, I_DIM, J_DIM, K_DIM
 from ndsl.dsl.gt4py import BACKWARD, FORWARD, PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import interval
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK
 from ndsl.stencils import corners
-
-DZ_MIN = constants.DZ_MIN
 
 
 @gtfunction

@@ -18,20 +18,23 @@ from pyfv3.dycore_state import DycoreState
 
 # maximum windspeed amplitude - close to windspeed of zonal-mean time-mean
 # jet stream in troposphere
-U0 = 35.0  # From Table VI of DCMIP2016
+U0 = Float(35.0)  # From Table VI of DCMIP2016
 # [lon, lat] of zonal wind perturbation centerpoint at 20E, 40N
-PCEN = [math.pi / 9.0, 2.0 * math.pi / 9.0]  # From Table VI of DCMIP2016
-PTOP_MIN = 1e-8
-U1 = 1.0
-PT0 = 0.0
-ETA_0 = 0.252
-ETA_SURFACE = 1.0
-ETA_TROPOPAUSE = 0.2
-T_0 = 288.0
-DELTA_T = 480000.0
-LAPSE_RATE = 0.005  # From Table VI of DCMIP2016
+PCEN = [
+    Float(math.pi) / Float(9.0),
+    Float(2.0) * Float(math.pi) / Float(9.0),
+]  # From Table VI of DCMIP2016
+PTOP_MIN = Float(1e-8)
+U1 = Float(1.0)
+PT0 = Float(0.0)
+ETA_0 = Float(0.252)
+ETA_SURFACE = Float(1.0)
+ETA_TROPOPAUSE = Float(0.2)
+T_0 = Float(288.0)
+DELTA_T = Float(480000.0)
+LAPSE_RATE = Float(0.005)  # From Table VI of DCMIP2016
 # NOTE RADIUS = 6.3712e6 in FV3 vs Jabowski paper 6.371229e6
-R = constants.RADIUS / 10.0  # Perturbation radius for test case 13
+R = constants.RADIUS / Float(10.0)  # Perturbation radius for test case 13
 NHALO = constants.N_HALO_DEFAULT
 
 

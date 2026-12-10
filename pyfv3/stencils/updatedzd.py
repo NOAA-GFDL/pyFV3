@@ -1,6 +1,6 @@
-import ndsl.constants as constants
 from ndsl import Quantity, QuantityFactory, StencilFactory, orchestrate
 from ndsl.constants import (
+    DZ_MIN,
     I_DIM,
     I_INTERFACE_DIM,
     J_DIM,
@@ -15,8 +15,6 @@ from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK
 from ndsl.grid import DampingCoefficients, GridData
 from pyfv3.stencils.delnflux import DelnFluxNoSG
 from pyfv3.stencils.fvtp2d import FiniteVolumeTransport
-
-DZ_MIN = constants.DZ_MIN
 
 
 @gtfunction

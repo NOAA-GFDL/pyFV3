@@ -24,15 +24,15 @@ from ndsl.dsl.typing import Float, FloatField
 from ndsl.stencils.arithmetic_functions import dim
 from pyfv3.dycore_state import DycoreState
 
-RK = CP_AIR / RDGAS + 1.0
-G2 = 0.5 * GRAV
-T1_MIN = 160.0
-T2_MIN = 165.0
-T2_MAX = 315.0
-T3_MAX = 325.0
-USTAR2 = 1.0e-4
-RI_MAX = 1.0
-RI_MIN = 0.25
+RK = CP_AIR / RDGAS + Float(1.0)
+G2 = Float(0.5) * GRAV
+T1_MIN = Float(160.0)
+T2_MIN = Float(165.0)
+T2_MAX = Float(315.0)
+T3_MAX = Float(325.0)
+USTAR2 = Float(1.0e-4)
+RI_MAX = Float(1.0)
+RI_MIN = Float(0.25)
 
 
 @gtfunction
