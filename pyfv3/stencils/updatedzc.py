@@ -121,7 +121,7 @@ def compute_gz_ws(
         gz_km1 = gz[0, 0, -1] - dz_min
         gz = min(gz_km1, gz)
     # ws is derived from the limited surface height
-    with computation(PARALLEL), interval(-1, None):
+    with computation(FORWARD), interval(-1, None):
         rdt = 1.0 / dt
         ws = (zs - gz) * rdt
 
