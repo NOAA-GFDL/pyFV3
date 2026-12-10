@@ -369,7 +369,7 @@ def edge_interpolate4_x(ua, dxa):
     t2 = dxa[0, 0] + dxa[1, 0]
     return 0.5 * (
         ((t1 + dxa[-1, 0]) * ua[-1, 0, 0] - dxa[-1, 0] * ua[-2, 0, 0]) / t1
-        + ((t1 + dxa[0, 0]) * ua[0, 0, 0] - dxa[0, 0] * ua[1, 0, 0]) / t2
+        + ((t2 + dxa[0, 0]) * ua[0, 0, 0] - dxa[0, 0] * ua[1, 0, 0]) / t2
     )
 
 
@@ -379,7 +379,7 @@ def edge_interpolate4_y(va, dya):
     t2 = dya[0, 0] + dya[0, 1]
     return 0.5 * (
         ((t1 + dya[0, -1]) * va[0, -1, 0] - dya[0, -1] * va[0, -2, 0]) / t1
-        + ((t1 + dya[0, 0]) * va[0, 0, 0] - dya[0, 0] * va[0, 1, 0]) / t2
+        + ((t2 + dya[0, 0]) * va[0, 0, 0] - dya[0, 0] * va[0, 1, 0]) / t2
     )
 
 
