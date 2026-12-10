@@ -125,24 +125,34 @@ def apply_mass_flux(
     y_mass_flux: FloatField,
     rarea: FloatFieldIJ,
     dp2: FloatField,
+    cmax: FloatFieldK,
+    current_nsplit: int,
 ):
     """
+    Accumulate mass flux divergence on levels active in this substep, 
+    e.g. current_nsplit < int32(1.0 + cmax)
+
     Args:
         dp1 (in): initial pressure thickness
         mfx (in): flux of (area * mass * g) in x-direction
         mfy (in): flux of (area * mass * g) in y-direction
         rarea (in): 1 / area
         dp2 (out): final pressure thickness
+        cmax (in): max courant number per level, nsplt(k) = int(1 + cmax)
+        current_nsplit (in): current substep index, 0-based
     """
     with computation(PARALLEL), interval(...):
-        dp2 = (
-            dp1
-            + (
-                (x_mass_flux - x_mass_flux[1, 0, 0])
-                + (y_mass_flux - y_mass_flux[0, 1, 0])
+        if current_nsplit < int32(1.0 + cmax):
+            dp2 = (
+                dp1
+                + (
+                    (x_mass_flux - x_mass_flux[1, 0, 0])
+                    + (y_mass_flux - y_mass_flux[0, 1, 0])
+                )
+                * rarea
             )
-            * rarea
-        )
+        else:
+            dp2 = dp1
 
 
 @no_type_check
@@ -174,13 +184,18 @@ def apply_tracer_flux(
 #   self._tmp_dp2[:] = dp1
 #   dp1[:] = dp2
 #   dp2[:] = self._tmp_dp2
-# Because dpX can be a quantity or an array
+# Because dpX can be a quantity or an array.
 @no_type_check
-def swap_dp(dp1: FloatField, dp2: FloatField):
+def swap_dp(
+    dp1: FloatField, dp2: FloatField, cmax: FloatFieldK, current_nsplit: int
+):
+    # Fortran tracer_2d_1L updates dp1 = dp2 only when it < nsplt(k); the swap
+    # must therefore be skipped on a level's last active substep
     with computation(PARALLEL), interval(...):
-        tmp = dp1
-        dp1 = dp2
-        dp2 = tmp
+        if current_nsplit < int32(1.0 + cmax) - 1:
+            tmp = dp1
+            dp1 = dp2
+            dp2 = tmp
 
 
 class TracerAdvection(NDSLRuntime):
@@ -443,6 +458,8 @@ class TracerAdvection(NDSLRuntime):
                 working_y_mass_flux,
                 self.grid_data.rarea,
                 dp2,
+                cmax=self._cmax,
+                current_nsplit=current_nsplit,
             )
             for i_tracer in range(self._number_of_tracer_to_advect):
                 self.finite_volume_transport(
@@ -470,7 +487,7 @@ class TracerAdvection(NDSLRuntime):
                 self._halo_exchange_tracers(tracers)
                 # we can't use variable assignment to avoid a data copy
                 # because of current dace limitations
-                self._swap_dp(dp1, dp2)
+                self._swap_dp(dp1, dp2, cmax=self._cmax, current_nsplit=current_nsplit)
 
 
 @no_type_check
