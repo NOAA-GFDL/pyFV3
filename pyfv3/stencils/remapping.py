@@ -272,8 +272,8 @@ def pressures_mapv(
     with computation(FORWARD):
         with interval(0, 1):
             bkh = 0.5 * bk
+            pe0 = 0.5 * (pe[-1, 0, 0] + pe)
             pe3 = ak + bkh * (pe_bottom[-1, 0, 0] + pe_bottom)
-            # pe0 = pe
         with interval(1, None):
             bkh = 0.5 * bk
             pe0 = 0.5 * (pe[-1, 0, 0] + pe)
