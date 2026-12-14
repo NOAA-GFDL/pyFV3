@@ -559,10 +559,25 @@ class DynamicalCore(NDSLRuntime):
             origin=grid_indexing.origin_compute(),
             domain=grid_indexing.domain_compute(add=(0, 1, 0)),
         )
+        self._reset_full = stencil_factory.from_origin_domain(
+            func=_reset_to_zero,
+            origin=grid_indexing.origin_full(),
+            domain=grid_indexing.domain_full(),
+        )
         self._increment = stencil_factory.from_origin_domain(
             func=_increment_stencil,
             origin=grid_indexing.origin_compute(),
             domain=grid_indexing.domain_compute(add=(1, 1, 0)),
+        )
+        self._increment_full = stencil_factory.from_origin_domain(
+            func=_increment_stencil,
+            origin=grid_indexing.origin_full(),
+            domain=grid_indexing.domain_full(),
+        )
+        self._copy_cast_full = stencil_factory.from_origin_domain(
+            func=_copy_cast_defn,
+            origin=grid_indexing.origin_full(),
+            domain=grid_indexing.domain_full(),
         )
         self._copy_cast = stencil_factory.from_origin_domain(
             func=_copy_cast_defn,
@@ -589,9 +604,9 @@ class DynamicalCore(NDSLRuntime):
 
         # Reset fluxes
         self._reset_I_interface(state.mfxd)
-        self._reset_I_interface(state.cxd)
         self._reset_J_interface(state.mfyd)
-        self._reset_J_interface(state.cyd)
+        self._reset_full(state.cxd)
+        self._reset_full(state.cyd)
 
         self._fv_setup_stencil(
             state.tracers,
@@ -674,8 +689,8 @@ class DynamicalCore(NDSLRuntime):
                 if self._f32_correction:
                     self._copy_cast(self._mfx_f64, self._mfx_local)
                     self._copy_cast(self._mfy_f64, self._mfy_local)
-                    self._copy_cast(self._cx_f64, self._cx_local)
-                    self._copy_cast(self._cy_f64, self._cy_local)
+                    self._copy_cast_full(self._cx_f64, self._cx_local)
+                    self._copy_cast_full(self._cy_f64, self._cy_local)
                 if last_step and self.config.hydrostatic:
                     self.dry_mass_control(state.pe)
             if self.config.z_tracer:
@@ -773,8 +788,8 @@ class DynamicalCore(NDSLRuntime):
                 # Update state fluxes and courant number
                 self._increment(state.mfxd, self._mfx_local)
                 self._increment(state.mfyd, self._mfy_local)
-                self._increment(state.cxd, self._cx_local)
-                self._increment(state.cyd, self._cy_local)
+                self._increment_full(state.cxd, self._cx_local)
+                self._increment_full(state.cyd, self._cy_local)
 
                 if last_step:
                     with timer.clock("Omega"):
