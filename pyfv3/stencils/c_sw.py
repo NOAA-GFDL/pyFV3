@@ -726,6 +726,7 @@ class CGridShallowWaterDynamics(NDSLRuntime):
             self._fill_corners_x_delp_pt_w_stencil(delp, pt, w, delp, pt, w)
         # TODO: why is there only a "x" version of this? Is the "y" verison folded
         # into the next routine?
+        # TODO: nonhydro is not checked against config ?!
         self._compute_nonhydro_fluxes_x_stencil(
             delp, pt, ut, w, self._tmp_fx, self._tmp_fx1, self._tmp_fx2
         )
