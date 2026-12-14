@@ -3,7 +3,12 @@ from ndsl.constants import I_DIM, I_INTERFACE_DIM, J_DIM, J_INTERFACE_DIM, K_DIM
 from ndsl.dsl.gt4py import PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import interval
-from ndsl.dsl.typing import FloatField, FloatFieldIJ
+from ndsl.dsl.typing import (
+    Float32,
+    FloatField,
+    FloatFieldIJ,
+    FloatFieldIJ64,
+)
 from ndsl.grid import GridData
 from pyfv3.stencils.a2b_ord2 import AGrid2BGridSecondOrder
 
@@ -36,12 +41,12 @@ def vect_wind(up, vp, ec1, ec2):
 def wind_vectors_cubed(
     ua: FloatField,
     va: FloatField,
-    ec1_x: FloatFieldIJ,
-    ec1_y: FloatFieldIJ,
-    ec1_z: FloatFieldIJ,
-    ec2_x: FloatFieldIJ,
-    ec2_y: FloatFieldIJ,
-    ec2_z: FloatFieldIJ,
+    ec1_x: FloatFieldIJ64,
+    ec1_y: FloatFieldIJ64,
+    ec1_z: FloatFieldIJ64,
+    ec2_x: FloatFieldIJ64,
+    ec2_y: FloatFieldIJ64,
+    ec2_z: FloatFieldIJ64,
     v3_x: FloatField,
     v3_y: FloatField,
     v3_z: FloatField,
@@ -70,14 +75,26 @@ def pin_from_pem(pem: FloatField, pin: FloatField):
         pin = pem[0, 0, 1]
 
 
+# For reference
+# Dev NOTE: we cannot move pdx,pdy to f32 from within a gt.function
+# @gtfunction
+# def green_grad(pb, dx, dy, en1, en2):
+#     """
+#     Gradient of a corner-interpolated field by Green's theorem.
+#     """
+#     pdx = (pb + pb[1, 0, 0]) * dx * en1
+#     pdy = (pb + pb[0, 1, 0]) * dy * en2
+#     return pdx[0, 1, 0] - pdx - pdy + pdy[1, 0, 0]
+
+
 @gtfunction
-def green_grad(pb, dx, dy, en1, en2):
-    """
-    Gradient of a corner-interpolated field by Green's theorem.
-    """
-    pdx = (pb + pb[1, 0, 0]) * dx * en1
-    pdy = (pb + pb[0, 1, 0]) * dy * en2
-    return pdx[0, 1, 0] - pdx - pdy + pdy[1, 0, 0]
+def green_grad_pdx(pb, dx, en1):
+    return (pb + pb[1, 0, 0]) * dx * en1
+
+
+@gtfunction
+def green_grad_pdy(pb, dy, en2):
+    return (pb + pb[0, 1, 0]) * dy * en2
 
 
 def adv_pe_update(
@@ -88,21 +105,41 @@ def adv_pe_update(
     v3_z: FloatField,
     dx: FloatFieldIJ,
     dy: FloatFieldIJ,
-    en1_x: FloatFieldIJ,
-    en1_y: FloatFieldIJ,
-    en1_z: FloatFieldIJ,
-    en2_x: FloatFieldIJ,
-    en2_y: FloatFieldIJ,
-    en2_z: FloatFieldIJ,
+    en1_x: FloatFieldIJ64,
+    en1_y: FloatFieldIJ64,
+    en1_z: FloatFieldIJ64,
+    en2_x: FloatFieldIJ64,
+    en2_y: FloatFieldIJ64,
+    en2_z: FloatFieldIJ64,
     rarea: FloatFieldIJ,
 ):
     """
     Advective term of the omega equation.
     """
+    # Green gradient per cartesian axis
     with computation(PARALLEL), interval(...):
-        grad_x = green_grad(pb, dx, dy, en1_x, en2_x)
-        grad_y = green_grad(pb, dx, dy, en1_y, en2_y)
-        grad_z = green_grad(pb, dx, dy, en1_z, en2_z)
+        pdx: Float32 = green_grad_pdx(pb, dx, en1_x)
+        pdy: Float32 = green_grad_pdy(pb, dy, en2_x)
+
+    with computation(PARALLEL), interval(...):
+        grad_x = pdx[0, 1, 0] - pdx - pdy + pdy[1, 0, 0]
+
+    with computation(PARALLEL), interval(...):
+        pdx: Float32 = green_grad_pdx(pb, dx, en1_y)  # type: ignore[no-redef]
+        pdy: Float32 = green_grad_pdy(pb, dy, en2_y)  # type: ignore[no-redef]
+
+    with computation(PARALLEL), interval(...):
+        grad_y = pdx[0, 1, 0] - pdx - pdy + pdy[1, 0, 0]
+
+    with computation(PARALLEL), interval(...):
+        pdx: Float32 = green_grad_pdx(pb, dx, en1_z)  # type: ignore[no-redef]
+        pdy: Float32 = green_grad_pdy(pb, dy, en2_z)  # type: ignore[no-redef]
+
+    with computation(PARALLEL), interval(...):
+        grad_z = pdx[0, 1, 0] - pdx - pdy + pdy[1, 0, 0]
+
+    # Update Omega
+    with computation(PARALLEL), interval(...):
         omga = omga + 0.5 * rarea * (v3_x * grad_x + v3_y * grad_y + v3_z * grad_z)
 
 
