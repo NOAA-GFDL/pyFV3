@@ -6,7 +6,7 @@ from ndsl.constants import (
     J_INTERFACE_DIM,
     K_DIM,
 )
-from ndsl.dsl.gt4py import PARALLEL, asin, computation, cos
+from ndsl.dsl.gt4py import PARALLEL, asin, computation, cos, float32, float64
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import horizontal, interval, region, sin, sqrt
 from ndsl.dsl.typing import (
@@ -36,11 +36,16 @@ r3 = Float(1.0 / 3.0)
 
 @gtfunction
 def great_circle_dist(p1a, p1b, p2a, p2b):
+    """Great circle distance computed in 64-bit space"""
+    p1a64: float64 = p1a
+    p1b64: float64 = p1b
+    p2a64: float64 = p2a
+    p2b64: float64 = p2b
     return (
         asin(
             sqrt(
-                sin((p1b - p2b) / 2.0) ** 2
-                + cos(p1b) * cos(p2b) * sin((p1a - p2a) / 2.0) ** 2
+                sin((p1b64 - p2b64) / 2.0) ** 2
+                + cos(p1b64) * cos(p2b64) * sin((p1a64 - p2a64) / 2.0) ** 2
             )
         )
         * 2.0
@@ -58,8 +63,8 @@ def extrap_corner(
     qa,
     qb,
 ):
-    x1 = great_circle_dist(p1a, p1b, p0a, p0b)
-    x2 = great_circle_dist(p2a, p2b, p0a, p0b)
+    x1: float32 = great_circle_dist(p1a, p1b, p0a, p0b)
+    x2: float32 = great_circle_dist(p2a, p2b, p0a, p0b)
     return qa + x1 / (x2 - x1) * (qa - qb)
 
 
