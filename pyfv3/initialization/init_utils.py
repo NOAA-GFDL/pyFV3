@@ -18,20 +18,23 @@ from pyfv3.dycore_state import DycoreState
 
 # maximum windspeed amplitude - close to windspeed of zonal-mean time-mean
 # jet stream in troposphere
-U0 = 35.0  # From Table VI of DCMIP2016
+U0 = Float(35.0)  # From Table VI of DCMIP2016
 # [lon, lat] of zonal wind perturbation centerpoint at 20E, 40N
-PCEN = [math.pi / 9.0, 2.0 * math.pi / 9.0]  # From Table VI of DCMIP2016
-PTOP_MIN = 1e-8
-U1 = 1.0
-PT0 = 0.0
-ETA_0 = 0.252
-ETA_SURFACE = 1.0
-ETA_TROPOPAUSE = 0.2
-T_0 = 288.0
-DELTA_T = 480000.0
-LAPSE_RATE = 0.005  # From Table VI of DCMIP2016
+PCEN = [
+    Float(math.pi) / Float(9.0),
+    Float(2.0) * Float(math.pi) / Float(9.0),
+]  # From Table VI of DCMIP2016
+PTOP_MIN = Float(1e-8)
+U1 = Float(1.0)
+PT0 = Float(0.0)
+ETA_0 = Float(0.252)
+ETA_SURFACE = Float(1.0)
+ETA_TROPOPAUSE = Float(0.2)
+T_0 = Float(288.0)
+DELTA_T = Float(480000.0)
+LAPSE_RATE = Float(0.005)  # From Table VI of DCMIP2016
 # NOTE RADIUS = 6.3712e6 in FV3 vs Jabowski paper 6.371229e6
-R = constants.RADIUS / 10.0  # Perturbation radius for test case 13
+R = constants.RADIUS / Float(10.0)  # Perturbation radius for test case 13
 NHALO = constants.N_HALO_DEFAULT
 
 
@@ -145,10 +148,10 @@ def geopotential_perturbation(lat, eta_value):
     """
     u_comp = U0 * (np.cos(eta_value) ** (3.0 / 2.0))
     return u_comp * (
-        (-2.0 * (np.sin(lat) ** 6.0) * (np.cos(lat) ** 2.0 + 1.0 / 3.0) + 10.0 / 63.0)
+        (-2.0 * (np.sin(lat) ** 6) * (np.cos(lat) ** 2 + 1.0 / 3.0) + 10.0 / 63.0)
         * u_comp
         + (
-            (8.0 / 5.0) * (np.cos(lat) ** 3.0) * (np.sin(lat) ** 2.0 + 2.0 / 3.0)
+            (8.0 / 5.0) * (np.cos(lat) ** 3) * (np.sin(lat) ** 2 + 2.0 / 3.0)
             - math.pi / 4.0
         )
         * constants.RADIUS
@@ -165,7 +168,7 @@ def horizontally_averaged_temperature(eta):
     # above troposphere
     t_mean[ETA_TROPOPAUSE > eta] = (
         t_mean[ETA_TROPOPAUSE > eta]
-        + DELTA_T * (ETA_TROPOPAUSE - eta[ETA_TROPOPAUSE > eta]) ** 5.0
+        + DELTA_T * (ETA_TROPOPAUSE - eta[ETA_TROPOPAUSE > eta]) ** 5
     )
     return t_mean
 
@@ -347,8 +350,8 @@ def specific_humidity(delp, peln, lat_agrid):
     # Similar to equation 18 of DCMIP2016 without a cutoff at tropopause
     return (
         q0
-        * np.exp(-((lat_agrid[:, :, None] / PCEN[1]) ** 4.0))
-        * np.exp(-((ptmp / pw) ** 2.0))
+        * np.exp(-((lat_agrid[:, :, None] / PCEN[1]) ** 4))
+        * np.exp(-((ptmp / pw) ** 2))
     )
 
 
@@ -373,12 +376,12 @@ def temperature(eta, eta_v, t_mean, lat):
     return t_mean + 0.75 * (eta[:] * math.pi * U0 / constants.RDGAS) * np.sin(
         eta_v[:]
     ) * np.sqrt(np.cos(eta_v[:])) * (
-        (-2.0 * (np.sin(lat) ** 6.0) * (np.cos(lat) ** 2.0 + 1.0 / 3.0) + 10.0 / 63.0)
+        (-2.0 * (np.sin(lat) ** 6) * (np.cos(lat) ** 2 + 1.0 / 3.0) + 10.0 / 63.0)
         * 2.0
         * U0
         * np.cos(eta_v[:]) ** (3.0 / 2.0)
         + (
-            (8.0 / 5.0) * (np.cos(lat) ** 3.0) * (np.sin(lat) ** 2.0 + 2.0 / 3.0)
+            (8.0 / 5.0) * (np.cos(lat) ** 3) * (np.sin(lat) ** 2 + 2.0 / 3.0)
             - math.pi / 4.0
         )
         * constants.RADIUS

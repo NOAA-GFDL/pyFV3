@@ -1122,7 +1122,7 @@ class DGridShallowWaterLagrangianDynamics(NDSLRuntime):
             uc (in): C-grid x-velocity
             vc (in): C-grid y-velocity
             ua (in): A-grid x-velocity
-            va (in) A-grid y-velocity
+            va (in): A-grid y-velocity
             divgd (inout): D-grid horizontal divergence, used for divergence
                 damping. TODO: Variable gets re-used for other purposes causing
                 it to be inout, can we refactor those?

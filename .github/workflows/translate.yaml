@@ -122,8 +122,9 @@ jobs:
           cd ${GITHUB_WORKSPACE}/pyFV3
           export FV3_DACEMODE=BuildAndRun
           export NDSL_LITERAL_PRECISION=64
-          export OMP_NUM_THREADS=1
           export NDSL_LOGLEVEL=Debug
+          export OMP_NUM_THREADS=1
+          export GT4PY_COMPILE_OPT_LEVEL=0
           mpiexec -np 6 --oversubscribe coverage run --rcfile=pyproject.toml -m mpi4py -m pytest \
             -v -s --data_path=${{ env.DATA_PATH }} \
             --backend=orch:dace:cpu:KIJ \

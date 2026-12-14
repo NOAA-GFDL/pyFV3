@@ -99,7 +99,7 @@ def zonal_wind(eta_v, lat):
     Equation (2) JRMS2006
     Returns the zonal wind u
     """
-    return U0 * np.cos(eta_v[:]) ** (3.0 / 2.0) * np.sin(2.0 * lat[:, :, None]) ** 2.0
+    return U0 * np.cos(eta_v[:]) ** (3.0 / 2.0) * np.sin(2.0 * lat[:, :, None]) ** 2
 
 
 def initialize_zonal_wind(
