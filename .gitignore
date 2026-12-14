@@ -168,3 +168,6 @@ _dacegraphs
 
 # VSCode
 .devcontainer/
+
+# Agentic and genAI
+.USER_AGENT.md
