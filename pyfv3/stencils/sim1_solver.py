@@ -6,6 +6,8 @@ from ndsl.constants import I_DIM, J_DIM, K_INTERFACE_DIM
 from ndsl.dsl.gt4py import BACKWARD, FORWARD, PARALLEL, computation, exp, interval, log
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
 
+# Match fortran
+r3 = Float(1.0) / Float(3.0)
 
 @typing.no_type_check
 def sim1_solver(
@@ -116,9 +118,9 @@ def sim1_solver(
             )
     with computation(BACKWARD):
         with interval(-2, -1):
-            p1 = (pe + 2.0 * pe[0, 0, 1]) * 1.0 / 3.0
+            p1 = (pe + 2.0 * pe[0, 0, 1]) * r3
         with interval(0, -2):
-            p1 = (pe + bb * pe[0, 0, 1] + g_rat * pe[0, 0, 2]) * 1.0 / 3.0 - g_rat * p1[
+            p1 = (pe + bb * pe[0, 0, 1] + g_rat * pe[0, 0, 2]) * r3 - g_rat * p1[
                 0, 0, 1
             ]
     with computation(PARALLEL), interval(0, -1):
