@@ -9,6 +9,7 @@ from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
 # Match fortran
 r3 = Float(1.0) / Float(3.0)
 
+
 @typing.no_type_check
 def sim1_solver(
     w: FloatField,

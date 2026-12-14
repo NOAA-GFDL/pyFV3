@@ -129,7 +129,7 @@ def apply_mass_flux(
     current_nsplit: int,
 ):
     """
-    Accumulate mass flux divergence on levels active in this substep, 
+    Accumulate mass flux divergence on levels active in this substep,
     e.g. current_nsplit < int32(1.0 + cmax)
 
     Args:
@@ -186,9 +186,7 @@ def apply_tracer_flux(
 #   dp2[:] = self._tmp_dp2
 # Because dpX can be a quantity or an array.
 @no_type_check
-def swap_dp(
-    dp1: FloatField, dp2: FloatField, cmax: FloatFieldK, current_nsplit: int
-):
+def swap_dp(dp1: FloatField, dp2: FloatField, cmax: FloatFieldK, current_nsplit: int):
     # Fortran tracer_2d_1L updates dp1 = dp2 only when it < nsplt(k); the swap
     # must therefore be skipped on a level's last active substep
     with computation(PARALLEL), interval(...):
