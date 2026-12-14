@@ -1,6 +1,6 @@
 from ndsl import NDSLRuntime, QuantityFactory, StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
-from ndsl.dsl.gt4py import PARALLEL, computation
+from ndsl.dsl.gt4py import __INLINED, PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import horizontal, interval, region
 from ndsl.dsl.typing import FloatField, FloatFieldIJ
@@ -20,11 +20,33 @@ def apply_x_flux_divergence(q: FloatField, q_x_flux: FloatField) -> FloatField:
 
 
 @gtfunction
+def apply_x_flux_divergence_strict(q: FloatField, q_x_flux: FloatField) -> FloatField:
+    """
+    See apply_x_flux_divergence.
+
+    Dev NOTE: this is a more correct calculation but the original Fortran carries
+        both depending on the caller. We replicate it here for numerical regression tracking
+    """
+    return q + (q_x_flux - q_x_flux[1, 0, 0])
+
+
+@gtfunction
 def apply_y_flux_divergence(q: FloatField, q_y_flux: FloatField) -> FloatField:
     """
     Update a scalar q according to its flux in the x direction.
     """
     return q + q_y_flux - q_y_flux[0, 1, 0]
+
+
+@gtfunction
+def apply_y_flux_divergence_strict(q: FloatField, q_y_flux: FloatField) -> FloatField:
+    """
+    See apply_y_flux_divergence.
+
+    Dev NOTE: this is a more correct calculation but the original Fortran carries
+        both depending on the caller. We replicate it here for numerical regression tracking
+    """
+    return q + (q_y_flux - q_y_flux[0, 1, 0])
 
 
 def q_i_stencil(
@@ -43,13 +65,17 @@ def q_i_stencil(
         q_i (out):
     """
     with computation(PARALLEL), interval(...):
+        from __externals__ import strict_ops_order
+
         fyy = y_area_flux * q_advected_along_y
         # note the units of area cancel out, because area is present in all
         # terms in the numerator and denominator of q_i
         # corresponds to FV3 documentation eq 4.18, q_i = f(q)
-        q_i = (q * area + fyy - fyy[0, 1, 0]) / (
-            area + y_area_flux - y_area_flux[0, 1, 0]
-        )
+        if __INLINED(strict_ops_order):
+            area_with_y_flux = apply_y_flux_divergence_strict(area, y_area_flux)
+        else:
+            area_with_y_flux = apply_y_flux_divergence(area, y_area_flux)
+        q_i = (q * area + fyy - fyy[0, 1, 0]) / area_with_y_flux
 
 
 def q_j_stencil(
@@ -68,8 +94,14 @@ def q_j_stencil(
         q_j (out):
     """
     with computation(PARALLEL), interval(...):
+        from __externals__ import strict_ops_order
+
         fx1 = x_area_flux * fx2
-        area_with_x_flux = apply_x_flux_divergence(area, x_area_flux)
+        if __INLINED(strict_ops_order):
+            area_with_x_flux = apply_x_flux_divergence_strict(area, x_area_flux)
+        else:
+            area_with_x_flux = apply_x_flux_divergence(area, x_area_flux)
+
         q_j = (q * area + fx1 - fx1[1, 0, 0]) / area_with_x_flux
 
 
@@ -132,6 +164,7 @@ class FiniteVolumeTransport(NDSLRuntime):
         hord,
         nord=None,
         damp_c=None,
+        strict_ops_order: bool = False,
     ):
         super().__init__(stencil_factory)
 
@@ -187,6 +220,7 @@ class FiniteVolumeTransport(NDSLRuntime):
             q_i_stencil,
             origin=idx.origin_full(add=(0, 3, 0)),
             domain=idx.domain_full(add=(0, -3, 1)),
+            externals={"strict_ops_order": strict_ops_order},
         )
         self.x_piecewise_parabolic_outer = XPiecewiseParabolic(
             stencil_factory=stencil_factory,
@@ -210,6 +244,7 @@ class FiniteVolumeTransport(NDSLRuntime):
             q_j_stencil,
             origin=idx.origin_full(add=(3, 0, 0)),
             domain=idx.domain_full(add=(-3, 0, 1)),
+            externals={"strict_ops_order": strict_ops_order},
         )
         self.y_piecewise_parabolic_outer = YPiecewiseParabolic(
             stencil_factory=stencil_factory,

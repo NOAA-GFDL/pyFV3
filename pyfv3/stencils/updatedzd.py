@@ -12,6 +12,7 @@ from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import interval
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK
 from ndsl.grid import DampingCoefficients, GridData
+from ndsl.stencils import copy
 from pyfv3.stencils.delnflux import DelnFluxNoSG
 from pyfv3.stencils.fvtp2d import FiniteVolumeTransport
 
@@ -255,6 +256,7 @@ class UpdateHeightOnDGrid(NDSLRuntime):
             damping_coefficients=damping_coefficients,
             grid_type=grid_type,
             hord=hord_tm,
+            strict_ops_order=True,
         )
         self.delnflux = DelnFluxNoSG(
             stencil_factory,
@@ -267,6 +269,14 @@ class UpdateHeightOnDGrid(NDSLRuntime):
             apply_height_fluxes,
             origin=grid_indexing.origin_compute(),
             domain=grid_indexing.domain_compute(add=(0, 0, 1)),
+        )
+        self._height_fv = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM]
+        )
+        self._copy_height = stencil_factory.from_origin_domain(
+            copy,
+            origin=grid_indexing.origin_full(),
+            domain=grid_indexing.domain_full(add=(0, 0, 1)),
         )
 
     def _make_locals(self, quantity_factory: QuantityFactory):
@@ -343,8 +353,12 @@ class UpdateHeightOnDGrid(NDSLRuntime):
         )
 
         # compute fluxes
+        # Dev NOTE: to keep numerical regerssion with the original Fortrna
+        # we run the transport on a copy: Fortran's fv_tp_2d copy_corners would
+        # otherwise write into height's halo!
+        self._copy_height(height, self._height_fv)
         self.finite_volume_transport(
-            height,
+            self._height_fv,
             self._crx_interface,
             self._cry_interface,
             self._x_area_flux_interface,
