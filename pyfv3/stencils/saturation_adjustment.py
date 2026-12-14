@@ -5,7 +5,7 @@ from ndsl import StencilFactory
 from ndsl.dsl.gt4py import __INLINED, PARALLEL, computation, exp, floor
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import interval, log
-from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
+from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, Int
 from ndsl.stencils.arithmetic_functions import dim
 from pyfv3._config import SatAdjustConfig
 from pyfv3.stencils.moist_cv import compute_pkz_func
@@ -15,13 +15,13 @@ from pyfv3.stencils.moist_cv import compute_pkz_func
 # conditionals.
 
 
-DELT = 0.1
+DELT = Float(0.1)
 satmix = {"table": None, "table2": None, "tablew": None, "des2": None, "desw": None}
 
 
 # melting of cloud ice to cloud water and rain
 # TODO, when if blocks are possible,, only compute when 'melting'
-QS_LENGTH = 2621
+QS_LENGTH = Int(2621)
 
 
 @gtfunction

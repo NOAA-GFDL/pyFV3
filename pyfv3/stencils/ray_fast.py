@@ -6,7 +6,7 @@ from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import horizontal, interval, log, region, sin
 from ndsl.dsl.typing import Float, FloatField, FloatFieldK
 
-SDAY = 86400.0
+SDAY = Float(86400.0)
 
 
 # NOTE: The fortran version of this computes rf in the first timestep only. Then

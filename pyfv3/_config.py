@@ -8,11 +8,12 @@ import f90nml
 import yaml
 from dacite import Config, from_dict
 
+from ndsl.dsl.typing import Float, Int
 from ndsl.utils import f90nml_as_dict
 
-DEFAULT_INT = 0
+DEFAULT_INT = Int(0)
 DEFAULT_STR = ""
-DEFAULT_FLOAT = 0.0
+DEFAULT_FLOAT = Float(0.0)
 DEFAULT_BOOL = False
 DEFAULT_DYCORE_NML_GROUPS = (
     "main_nml",

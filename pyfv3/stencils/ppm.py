@@ -1,19 +1,19 @@
 from ndsl.dsl.gt4py import function as gtfunction
-from ndsl.dsl.typing import FloatField
+from ndsl.dsl.typing import Float, FloatField
 
 # volume-conserving cubic with 2nd drv=0 at end point:
 # non-monotonic
-c1 = -2.0 / 14.0
-c2 = 11.0 / 14.0
-c3 = 5.0 / 14.0
+c1 = Float(-2.0) / Float(14.0)
+c2 = Float(11.0) / Float(14.0)
+c3 = Float(5.0) / Float(14.0)
 
 # PPM volume mean form
-p1 = 7.0 / 12.0
-p2 = -1.0 / 12.0
+p1 = Float(7.0) / Float(12.0)
+p2 = Float(-1.0) / Float(12.0)
 
-s11 = 11.0 / 14.0
-s14 = 4.0 / 7.0
-s15 = 3.0 / 14.0
+s11 = Float(11.0) / Float(14.0)
+s14 = Float(4.0) / Float(7.0)
+s15 = Float(3.0) / Float(14.0)
 
 
 @gtfunction
