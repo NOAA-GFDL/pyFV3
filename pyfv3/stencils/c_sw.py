@@ -156,6 +156,9 @@ def divergence_corner(
                 uf1 = (
                     u[-1, 0, 0] * dyc[-1, 0] * 0.5 * (sin_sg4[-1, -1] + sin_sg2[-1, 0])
                 )
+                vf1 = (
+                    v[0, -1, 0] * dxc[0, -1] * 0.5 * (sin_sg3[-1, -1] + sin_sg1[0, -1])
+                )
                 vf0 = v * dxc * 0.5 * (sin_sg3[-1, 0] + sin_sg1)
                 uf0 = u * dyc * 0.5 * (sin_sg4[0, -1] + sin_sg2)
                 divg_d = vf1 - vf0 + uf1 - uf0
