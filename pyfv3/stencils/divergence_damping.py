@@ -789,7 +789,7 @@ class DivergenceDamping(NDSLRuntime):
                 damped_rel_vort_bgrid,
                 ke,
                 self._d2_bg_column,
-                self._damping_coefficients.da_min_c,
+                self._get_da_min_c(),
                 self._dddmp,
                 dt,
             )
@@ -838,12 +838,8 @@ class DivergenceDamping(NDSLRuntime):
                 abs(dt),
                 damped_rel_vort_bgrid,
             )
-
-        # reference https://github.com/NOAA-GFDL/GFDL_atmos_cubed_sphere/blob/main/model/sw_core.F90#L1422 # noqa: E501
-        dd8 = Float(
-            self._damping_coefficients.da_min
-            * Float(self._d4_bg) ** (self._nonzero_nord + 1)
-        )
+        #dd8 = ( gridstruct%da_min_c*d4_bg )**n2
+        dd8 = Float(self._get_da_min() * Float(self._d4_bg) ** 3)#(self._nonzero_nord + 1))
 
         self._damping_nord_highorder_stencil(
             damped_rel_vort_bgrid,
@@ -851,7 +847,7 @@ class DivergenceDamping(NDSLRuntime):
             delpc,
             divg_d,
             self._d2_bg_column,
-            self._damping_coefficients.da_min_c,
+            self._get_da_min_c(),
             self._dddmp,
             dd8,
         )
