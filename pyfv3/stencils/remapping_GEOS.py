@@ -542,8 +542,7 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
             r_vir=zvir,
         )
 
-        dtmp = 0.0
-        # 11.10.2: fv_mapz.F90:999 — if( last_step .and. (.not.do_adiabatic_init) )
+        dtmp = Float(0.0)
         if last_step and not self._do_adiabatic_init:
             if consv_te > CONSV_MIN:
                 self._moist_cv_te(
@@ -578,14 +577,14 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
                 zsum: Float = self._global_sum(self.zsum1)
                 dtmp = tesum / (CV_AIR * zsum)
 
-            elif consv_te < -CONSV_MIN:
-                raise NotImplementedError(
-                    "Unimplemented/untested case consv("
-                    + str(consv_te)
-                    + ")  < -CONSV_MIN("
-                    + str(-CONSV_MIN)
-                    + ")"
-                )
+        elif consv_te < -CONSV_MIN:
+            raise NotImplementedError(
+                "Unimplemented/untested case consv("
+                + str(consv_te)
+                + ")  < -CONSV_MIN("
+                + str(-CONSV_MIN)
+                + ")"
+            )
 
         if self._do_sat_adjust and self.nwat >= 6:
             fast_mp_consv = (not self._do_adiabatic_init) and consv_te > CONSV_MIN
@@ -636,4 +635,4 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
                 )
         else:
             # converts virtual temperature back to virtual potential temperature
-            self._adjust_divide(pkz, pt)
+            self._adjust_divide(pt, pkz)
