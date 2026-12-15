@@ -39,9 +39,7 @@ from pyfv3.stencils.w_fix_consrv_moment import W_fix_consrv_moment
 from pyfv3.tracers import FVTracers
 
 
-def _normalize_to_grid_stencil(
-    te_2d: FloatFieldIJ, zsum_2d: FloatFieldIJ, area: FloatFieldIJ64
-):
+def _normalize_to_grid_stencil(te_2d: FloatFieldIJ, zsum_2d: FloatFieldIJ, area: FloatFieldIJ64):
     with computation(FORWARD), interval(0, 1):
         te_2d = te_2d * area
         zsum_2d = zsum_2d * area
@@ -83,17 +81,13 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         # remap_option selects what is remapped in log-P (fv_mapz.F90:280-291):
         # 0 = T, 1 = PT, 2 = TE. Only case(0), remap_t, is ported.
         if int(config.remap_option) != 0:
-            raise NotImplementedError(
-                f"Remapping: remap_option={config.remap_option}, only 0 (remap T in logP) implemented"
-            )
+            raise NotImplementedError(f"Remapping: remap_option={config.remap_option}, only 0 (remap T in logP) implemented")
         self._remap_t = True
 
         # gmao_remap selects the GMAO linear/quadratic/cubic remap
         # (fv_mapz.F90:293-306). Only case(0), the GFDL schemes, is ported.
         if int(config.gmao_remap) != 0:
-            raise NotImplementedError(
-                f"Remapping: gmao_remap={config.gmao_remap}, only 0 (GFDL schemes) implemented"
-            )
+            raise NotImplementedError(f"Remapping: gmao_remap={config.gmao_remap}, only 0 (GFDL schemes) implemented")
 
         self._do_adiabatic_init = do_adiabatic_init
         self._t_min = Float(184.0)
@@ -116,52 +110,30 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         # do_omega = hydrostatic and last_step # TODO pull into inputs
 
         if self.nwat not in [0, 3, 6]:
-            raise NotImplementedError(
-                f"Remapping: {self.nwat} water species, only 0, 3 and 6 implemented"
-            )
+            raise NotImplementedError(f"Remapping: {self.nwat} water species, only 0, 3 and 6 implemented")
 
         # Locals
-        self._pe1 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
-        self._pe2 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
-        self._pe3 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
+        self._pe1 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pe2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pe3 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
         self._dp2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM], units="Pa")
         # pn1/pn2 are interface-indexed (Fortran: is:ie,km+1), so they must be
         # K_INTERFACE_DIM: the row-km (surface) writes in moist_cv_pt_pressure
         # and pe_pk_delp_peln are only within a K_DIM field's declared extent
         # if it is interface-typed; otherwise the pt map reads a stale
         # pn1/pn2 surface slot at the bottom row and bottom two levels diverge.
-        self._pn1 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
-        self._pn2 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
-        self._pe0 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
-        self._pe3 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
+        self._pn1 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pn2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pe0 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
+        self._pe3 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
 
         self._gz = self.make_local(quantity_factory, [I_DIM, J_DIM], units="m^2 s^-2")
         self._cvm = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
-        self._compute_performed = self.make_local(
-            quantity_factory, [I_DIM, J_DIM], dtype=bool, units="mask"
-        )
-        self._w2 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_DIM], units="temp W"
-        )
+        self._compute_performed = self.make_local(quantity_factory, [I_DIM, J_DIM], dtype=bool, units="mask")
+        self._w2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM], units="temp W")
         # pk2 is also interface-indexed (Fortran pk2(is:ie,km+1); surface and
         # top are copied from the input pk in pe_pk_delp_peln)
-        self._pk2 = self.make_local(
-            quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa"
-        )
+        self._pk2 = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM], units="Pa")
 
         self._phis = self.make_local(quantity_factory, [I_DIM, J_DIM, K_INTERFACE_DIM])
 
@@ -210,9 +182,7 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
         )
 
         if config.fill_dp or config.fill_wz:
-            raise NotImplementedError(
-                "Remapping GEOS: fill_dp/fill_wz are not implemented"
-            )
+            raise NotImplementedError("Remapping GEOS: fill_dp/fill_wz are not implemented")
         # Dev TODO: implement reproduce_sum
         # if config.reproduce_sum:
         #     raise NotImplementedError(
@@ -577,14 +547,8 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
                 zsum: Float = self._global_sum(self.zsum1)
                 dtmp = tesum / (CV_AIR * zsum)
 
-        elif consv_te < -CONSV_MIN:
-            raise NotImplementedError(
-                "Unimplemented/untested case consv("
-                + str(consv_te)
-                + ")  < -CONSV_MIN("
-                + str(-CONSV_MIN)
-                + ")"
-            )
+            elif consv_te < -CONSV_MIN:
+                raise NotImplementedError("Unimplemented/untested case consv(" + str(consv_te) + ")  < -CONSV_MIN(" + str(-CONSV_MIN) + ")")
 
         if self._do_sat_adjust and self.nwat >= 6:
             fast_mp_consv = (not self._do_adiabatic_init) and consv_te > CONSV_MIN
@@ -630,9 +594,7 @@ class LagrangianToEulerian_GEOS(NDSLRuntime):
                     tracers=tracers,
                 )
             else:
-                raise NotImplementedError(
-                    "Remapping: last step output temperatur for non hydrostatic case"
-                )
+                raise NotImplementedError("Remapping: last step output temperatur for non hydrostatic case")
         else:
             # converts virtual temperature back to virtual potential temperature
             self._adjust_divide(pt, pkz)
