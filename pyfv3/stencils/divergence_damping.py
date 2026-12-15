@@ -838,9 +838,7 @@ class DivergenceDamping(NDSLRuntime):
                 abs(dt),
                 damped_rel_vort_bgrid,
             )
-        dd8 = Float(
-            self._get_da_min() * Float(self._d4_bg) ** (self._nonzero_nord + 1)
-        )
+        dd8 = Float(self._get_da_min() * Float(self._d4_bg) ** (self._nonzero_nord + 1))
 
         self._damping_nord_highorder_stencil(
             damped_rel_vort_bgrid,
