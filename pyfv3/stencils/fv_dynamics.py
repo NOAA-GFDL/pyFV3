@@ -340,6 +340,7 @@ class DynamicalCore(NDSLRuntime):
             damping_coefficients=damping_coefficients,
             grid_type=config.grid_type,
             hord=config.hord_tr,
+            strict_ops_order=True,
         )
 
         if FVTracersAxisName not in quantity_factory.sizer.data_dimensions:
