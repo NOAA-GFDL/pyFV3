@@ -8,7 +8,7 @@ from ndsl.dsl.gt4py import PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import horizontal, interval, region, sqrt
 from ndsl.dsl.stencil import get_stencils_with_varied_bounds
-from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK
+from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK, Float64
 from ndsl.grid import DampingCoefficients, GridData
 from ndsl.stencils import copy, corners, set_value
 from pyfv3.stencils.a2b_ord4 import AGrid2BGridFourthOrderInPlace
@@ -784,12 +784,13 @@ class DivergenceDamping(NDSLRuntime):
                 self.v_contra_dxc,
             )
 
+            da_min_c: Float64 = self._get_da_min_c()
             self._damping(
                 delpc,
                 damped_rel_vort_bgrid,
                 ke,
                 self._d2_bg_column,
-                self._get_da_min_c(),
+                da_min_c,
                 self._dddmp,
                 dt,
             )
@@ -838,7 +839,9 @@ class DivergenceDamping(NDSLRuntime):
                 abs(dt),
                 damped_rel_vort_bgrid,
             )
-        dd8 = Float(self._get_da_min() * Float(self._d4_bg) ** (self._nonzero_nord + 1))
+
+        da_min: Float64 = self._get_da_min()
+        dd8 = Float(da_min * Float(self._d4_bg) ** (self._nonzero_nord + 1))
 
         self._damping_nord_highorder_stencil(
             damped_rel_vort_bgrid,
@@ -846,7 +849,7 @@ class DivergenceDamping(NDSLRuntime):
             delpc,
             divg_d,
             self._d2_bg_column,
-            self._get_da_min_c(),
+            da_min_c,
             self._dddmp,
             dd8,
         )
