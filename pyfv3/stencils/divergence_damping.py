@@ -8,7 +8,7 @@ from ndsl.dsl.gt4py import PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import horizontal, interval, region, sqrt
 from ndsl.dsl.stencil import get_stencils_with_varied_bounds
-from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, FloatFieldK, Float64
+from ndsl.dsl.typing import Float, Float64, FloatField, FloatFieldIJ, FloatFieldK
 from ndsl.grid import DampingCoefficients, GridData
 from ndsl.stencils import copy, corners, set_value
 from pyfv3.stencils.a2b_ord4 import AGrid2BGridFourthOrderInPlace
