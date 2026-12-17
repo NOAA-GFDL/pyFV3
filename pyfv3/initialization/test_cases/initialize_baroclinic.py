@@ -23,7 +23,7 @@ NHALO = constants.N_HALO_DEFAULT
 
 def apply_perturbation(u_component, up, lon, lat, is_steady: bool = False):
     """
-    Apply a Gaussian perturbation to intiate a baroclinic wave in JRMS2006
+    Apply a Gaussian perturbation to initiate a baroclinic wave in JRMS2006
     up is the maximum amplitude of the perturbation
     modifies u_component to include the perturbation of radius R
     """
@@ -307,7 +307,7 @@ def init_baroclinic_state(
     eta_v = np.zeros(nz)
     islice, jslice, slice_3d, slice_2d = init_utils.compute_slices(nx, ny)
     # Slices with extra buffer points in the horizontal dimension
-    # to accomodate averaging over shifted calculations on the grid
+    # to accommodate averaging over shifted calculations on the grid
     _, _, slice_3d_buffer, slice_2d_buffer = init_utils.compute_slices(nx + 1, ny + 1)
 
     init_utils.setup_pressure_fields(

@@ -54,7 +54,7 @@ def init_aquaplanet_state(
     eta_v = np.zeros(npz)
     islice, jslice, slice_3d, slice_2d = init_utils.compute_slices(nx, ny)
     # Slices with extra buffer points in the horizontal dimension
-    # to accomodate averaging over shifted calculations on the grid
+    # to accommodate averaging over shifted calculations on the grid
     _, _, slice_3d_buffer, slice_2d_buffer = init_utils.compute_slices(nx + 1, ny + 1)
 
     init_utils.setup_pressure_fields(
