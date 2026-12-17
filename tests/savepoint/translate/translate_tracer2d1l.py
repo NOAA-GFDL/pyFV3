@@ -103,5 +103,5 @@ class TranslateTracer2D1L(ParallelTranslate):
         """
         if varname in ["tracers"]:
             return self._subset(output)
-        else:
-            return output
+
+        return output

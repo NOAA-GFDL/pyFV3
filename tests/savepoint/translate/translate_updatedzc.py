@@ -66,7 +66,8 @@ class TranslateUpdateDzC(TranslateDycoreFortranData2Py):
         """
         if varname in ["gz"]:
             return self._subset(output)
-        elif varname in ["ws"]:
+
+        if varname in ["ws"]:
             return self._subset_2d(output)
-        else:
-            return output
+
+        return output

@@ -81,5 +81,5 @@ class TranslateUpdateDzD(TranslateDycoreFortranData2Py):
         """
         if varname in ["zh", "height"]:
             return self._subset(output)
-        else:
-            return output
+
+        return output

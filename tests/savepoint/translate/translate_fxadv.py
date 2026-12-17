@@ -63,8 +63,8 @@ class TranslateFxAdv(TranslateDycoreFortranData2Py):
         """
         if varname in ["uc_contra", "vc_contra", "ut", "vt"]:
             return self._subset(output)
-        else:
-            return output
+
+        return output
 
     def compute_from_storage(self, inputs):
         self.compute_func(**inputs)
