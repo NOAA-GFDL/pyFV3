@@ -2,7 +2,7 @@
 import collections
 
 import ndsl.dsl.gt4py_utils as utils
-from ndsl import Quantity, QuantityFactory, StencilFactory
+from ndsl import NDSLRuntime, Quantity, QuantityFactory, StencilFactory
 from ndsl.constants import (
     C_ICE,
     C_LIQ,
@@ -21,7 +21,7 @@ from ndsl.dsl.gt4py import __INLINED, BACKWARD, PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import interval
 from ndsl.dsl.typing import Float, FloatField
-from ndsl.stencils.arithmetic_functions import dim
+from ndsl.stencils import dim
 
 from pyfv3.dycore_state import DycoreState
 
@@ -731,7 +731,7 @@ ArgSpec = collections.namedtuple(
 )
 
 
-class DryConvectiveAdjustment:
+class DryConvectiveAdjustment(NDSLRuntime):
     """
     Corresponds to fv_subgrid_z in Fortran's fv_sg module.
 
@@ -780,6 +780,8 @@ class DryConvectiveAdjustment:
         n_sponge: int,
         hydrostatic: bool,
     ):
+        super().__init__(stencil_factory)
+
         if hydrostatic:
             raise NotImplementedError(
                 "DryConvectiveAdjustment (fv_subgridz): Hydrostatic is not implemented"

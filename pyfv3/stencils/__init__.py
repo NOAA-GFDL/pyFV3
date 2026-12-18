@@ -4,7 +4,7 @@ from .d2a2c_vect import DGrid2AGrid2CGridVectors
 from .d_sw import DGridShallowWaterLagrangianDynamics
 from .del2cubed import HyperdiffusionDamping
 from .delnflux import DelnFlux, DelnFluxNoSG
-from .divergence_damping import DivergenceDamping
+from .divergence_damping import DivergenceDamping, SmagorinskyDiffusion
 from .dyn_core import AcousticDynamics
 from .fillz import FillNegativeTracerValues
 from .fv_dynamics import DynamicalCore
@@ -17,6 +17,7 @@ from .neg_adj3 import AdjustNegativeTracerMixingRatio
 from .nh_p_grad import NonHydrostaticPressureGradient
 from .pk3_halo import PK3Halo
 from .ray_fast import RayleighDamping
+from .rayleigh_friction import RayleighFriction, RayleighSuper
 from .remap_profile import RemapProfile
 from .remapping import LagrangianToEulerian
 from .riem_solver3 import NonhydrostaticVerticalSolver
@@ -49,6 +50,8 @@ MapNTracer: Remaps vertical layers for all tracer species
 AdjustNegativeTracerMixingRatio: Updates winds from pressure gradients
 PK3Halo: Calculates pressure raised to kappa power in halos
 RayleighDamping: Applies Rayleigh damping
+RayleighFriction: Applies Rayleigh friction and converts damped kinetic energy to heat
+RayleighSuper: Rayleigh_Super variant (grid_type<4) with per-level 1/(1+rf) damping factor
 RemapProfile: Calculates cubic spline interpolation for vertical remapping
 LagrangianToEulerian: Remaps Lagrangian surfaces onto Eulerian coordinates
 NonhydrostaticVerticalSolver: Calculates nonhydrostatic w and p after advection
@@ -56,6 +59,7 @@ NonhydrostaticVerticalSolverCGrid: Calculates nonhydrostatic w and p after
                                    C-grid advection
 SatAdjust3d: Fast microphysical phase changes
 Sim1Solver: Semi-implicit method solver
+SmagorinskyDiffusion: Part of divergence damping
 TracerAdvection: Advects tracers
 UpdateGeopotentialHeightOnCGrid: Updates cell heights on C-grid
 UpdateHeightOnDGrid: Updates cell heights on D-grid
@@ -65,31 +69,34 @@ YPiecewiseParabolic: Piecewise parabolic method advection in y-direction
 
 __all__ = [
     "AGrid2BGridFourthOrder",
+    "AcousticDynamics",
+    "AdjustNegativeTracerMixingRatio",
     "CGridShallowWaterDynamics",
     "DGrid2AGrid2CGridVectors",
     "DGridShallowWaterLagrangianDynamics",
-    "HyperdiffusionDamping",
     "DelnFlux",
     "DelnFluxNoSG",
     "DivergenceDamping",
-    "AcousticDynamics",
-    "FillNegativeTracerValues",
-    "DynamicalCore",
     "DryConvectiveAdjustment",
-    "FiniteVolumeTransport",
+    "DynamicalCore",
+    "FillNegativeTracerValues",
     "FiniteVolumeFluxPrep",
-    "MapSingle",
-    "MapNTracer",
-    "AdjustNegativeTracerMixingRatio",
-    "NonHydrostaticPressureGradient",
-    "PK3Halo",
-    "RayleighDamping",
-    "RemapProfile",
+    "FiniteVolumeTransport",
+    "HyperdiffusionDamping",
     "LagrangianToEulerian",
+    "MapNTracer",
+    "MapSingle",
+    "NonHydrostaticPressureGradient",
     "NonhydrostaticVerticalSolver",
     "NonhydrostaticVerticalSolverCGrid",
+    "PK3Halo",
+    "RayleighDamping",
+    "RayleighFriction",
+    "RayleighSuper",
+    "RemapProfile",
     "SatAdjust3d",
     "Sim1Solver",
+    "SmagorinskyDiffusion",
     "TracerAdvection",
     "UpdateGeopotentialHeightOnCGrid",
     "UpdateHeightOnDGrid",

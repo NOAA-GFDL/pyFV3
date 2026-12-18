@@ -1,9 +1,9 @@
-from ndsl import QuantityFactory, StencilFactory, orchestrate
+from ndsl import NDSLRuntime, QuantityFactory, StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
-from ndsl.dsl.gt4py import PARALLEL, computation
+from ndsl.dsl.gt4py import __INLINED, PARALLEL, computation
 from ndsl.dsl.gt4py import function as gtfunction
 from ndsl.dsl.gt4py import horizontal, interval, region
-from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
+from ndsl.dsl.typing import FloatField, FloatFieldIJ
 from ndsl.grid import DampingCoefficients, GridData
 
 from pyfv3.stencils.copy_corners import CopyCornersX, CopyCornersY
@@ -21,11 +21,33 @@ def apply_x_flux_divergence(q: FloatField, q_x_flux: FloatField) -> FloatField:
 
 
 @gtfunction
+def apply_x_flux_divergence_strict(q: FloatField, q_x_flux: FloatField) -> FloatField:
+    """
+    See apply_x_flux_divergence.
+
+    Dev NOTE: this is a more correct calculation but the original Fortran carries
+        both depending on the caller. We replicate it here for numerical regression tracking
+    """
+    return q + (q_x_flux - q_x_flux[1, 0, 0])
+
+
+@gtfunction
 def apply_y_flux_divergence(q: FloatField, q_y_flux: FloatField) -> FloatField:
     """
     Update a scalar q according to its flux in the x direction.
     """
     return q + q_y_flux - q_y_flux[0, 1, 0]
+
+
+@gtfunction
+def apply_y_flux_divergence_strict(q: FloatField, q_y_flux: FloatField) -> FloatField:
+    """
+    See apply_y_flux_divergence.
+
+    Dev NOTE: this is a more correct calculation but the original Fortran carries
+        both depending on the caller. We replicate it here for numerical regression tracking
+    """
+    return q + (q_y_flux - q_y_flux[0, 1, 0])
 
 
 def q_i_stencil(
@@ -44,13 +66,17 @@ def q_i_stencil(
         q_i (out):
     """
     with computation(PARALLEL), interval(...):
+        from __externals__ import strict_ops_order
+
         fyy = y_area_flux * q_advected_along_y
         # note the units of area cancel out, because area is present in all
         # terms in the numerator and denominator of q_i
         # corresponds to FV3 documentation eq 4.18, q_i = f(q)
-        q_i = (q * area + fyy - fyy[0, 1, 0]) / (
-            area + y_area_flux - y_area_flux[0, 1, 0]
-        )
+        if __INLINED(strict_ops_order):
+            area_with_y_flux = apply_y_flux_divergence_strict(area, y_area_flux)
+        else:
+            area_with_y_flux = apply_y_flux_divergence(area, y_area_flux)
+        q_i = (q * area + fyy - fyy[0, 1, 0]) / area_with_y_flux
 
 
 def q_j_stencil(
@@ -69,8 +95,14 @@ def q_j_stencil(
         q_j (out):
     """
     with computation(PARALLEL), interval(...):
+        from __externals__ import strict_ops_order
+
         fx1 = x_area_flux * fx2
-        area_with_x_flux = apply_x_flux_divergence(area, x_area_flux)
+        if __INLINED(strict_ops_order):
+            area_with_x_flux = apply_x_flux_divergence_strict(area, x_area_flux)
+        else:
+            area_with_x_flux = apply_x_flux_divergence(area, x_area_flux)
+
         q_j = (q * area + fx1 - fx1[1, 0, 0]) / area_with_x_flux
 
 
@@ -116,7 +148,7 @@ def final_fluxes(
             )
 
 
-class FiniteVolumeTransport:
+class FiniteVolumeTransport(NDSLRuntime):
     """
     Equivalent of Fortran FV3 subroutine fv_tp_2d, done in 3 dimensions.
     Tested on serialized data with FvTp2d
@@ -133,29 +165,28 @@ class FiniteVolumeTransport:
         hord,
         nord=None,
         damp_c=None,
+        strict_ops_order: bool = False,
     ):
-        orchestrate(
-            obj=self,
-            config=stencil_factory.config.dace_config,
-        )
+        super().__init__(stencil_factory)
 
         # use a shorter alias for grid_indexing here to avoid very verbose lines
         idx = stencil_factory.grid_indexing
         self._area = grid_data.area
 
-        def make_quantity():
-            return quantity_factory.zeros(
-                [I_DIM, J_DIM, K_DIM],
-                units="unknown",
-                dtype=Float,
-            )
-
-        self._q_advected_y = make_quantity()
-        self._q_advected_x = make_quantity()
-        self._q_x_advected_mean = make_quantity()
-        self._q_y_advected_mean = make_quantity()
-        self._q_advected_x_y_advected_mean = make_quantity()
-        self._q_advected_y_x_advected_mean = make_quantity()
+        self._q_advected_y = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
+        self._q_advected_x = self.make_local(quantity_factory, [I_DIM, J_DIM, K_DIM])
+        self._q_x_advected_mean = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_DIM]
+        )
+        self._q_y_advected_mean = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_DIM]
+        )
+        self._q_advected_x_y_advected_mean = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_DIM]
+        )
+        self._q_advected_y_x_advected_mean = self.make_local(
+            quantity_factory, [I_DIM, J_DIM, K_DIM]
+        )
         self._nord = nord
         self._damp_c = damp_c
         ord_outer = hord
@@ -190,6 +221,7 @@ class FiniteVolumeTransport:
             q_i_stencil,
             origin=idx.origin_full(add=(0, 3, 0)),
             domain=idx.domain_full(add=(0, -3, 1)),
+            externals={"strict_ops_order": strict_ops_order},
         )
         self.x_piecewise_parabolic_outer = XPiecewiseParabolic(
             stencil_factory=stencil_factory,
@@ -213,6 +245,7 @@ class FiniteVolumeTransport:
             q_j_stencil,
             origin=idx.origin_full(add=(3, 0, 0)),
             domain=idx.domain_full(add=(-3, 0, 1)),
+            externals={"strict_ops_order": strict_ops_order},
         )
         self.y_piecewise_parabolic_outer = YPiecewiseParabolic(
             stencil_factory=stencil_factory,
@@ -226,18 +259,6 @@ class FiniteVolumeTransport:
             final_fluxes,
             origin=idx.origin_compute(),
             domain=idx.domain_compute(add=(1, 1, 1)),
-        )
-
-    def _transport_flux(self, x_unit_flux, y_unit_flux, q_x_flux, q_y_flux):
-        self.stencil_transport_flux(
-            self._q_advected_y_x_advected_mean,
-            self._q_x_advected_mean,
-            self._q_advected_x_y_advected_mean,
-            self._q_y_advected_mean,
-            x_unit_flux,
-            y_unit_flux,
-            q_x_flux,
-            q_y_flux,
         )
 
     def __call__(
@@ -268,7 +289,7 @@ class FiniteVolumeTransport:
         by contrast are area weighted.
 
         Args:
-            q (in): scalar to be transported
+            q (inout): scalar to be transported (corners are copied in halo)
             crx (in): Courant number in x-direction
             cry (in): Courant number in y-direction
             x_area_flux (in): flux of area in x-direction, in units of m^2
@@ -345,16 +366,53 @@ class FiniteVolumeTransport:
 
         # TODO [DACE]: due to an aliasing issue (see above for original code)
         # we duplicate the code here
+
         if x_mass_flux is None:
             if y_mass_flux is None:
-                self._transport_flux(x_area_flux, y_area_flux, q_x_flux, q_y_flux)
+                self.stencil_transport_flux(
+                    self._q_advected_y_x_advected_mean,
+                    self._q_x_advected_mean,
+                    self._q_advected_x_y_advected_mean,
+                    self._q_y_advected_mean,
+                    x_area_flux,
+                    y_area_flux,
+                    q_x_flux,
+                    q_y_flux,
+                )
             else:
-                self._transport_flux(x_area_flux, y_mass_flux, q_x_flux, q_y_flux)
+                self.stencil_transport_flux(
+                    self._q_advected_y_x_advected_mean,
+                    self._q_x_advected_mean,
+                    self._q_advected_x_y_advected_mean,
+                    self._q_y_advected_mean,
+                    x_area_flux,
+                    y_mass_flux,
+                    q_x_flux,
+                    q_y_flux,
+                )
         else:
             if y_mass_flux is None:
-                self._transport_flux(x_mass_flux, y_area_flux, q_x_flux, q_y_flux)
+                self.stencil_transport_flux(
+                    self._q_advected_y_x_advected_mean,
+                    self._q_x_advected_mean,
+                    self._q_advected_x_y_advected_mean,
+                    self._q_y_advected_mean,
+                    x_mass_flux,
+                    y_area_flux,
+                    q_x_flux,
+                    q_y_flux,
+                )
             else:
-                self._transport_flux(x_mass_flux, y_mass_flux, q_x_flux, q_y_flux)
+                self.stencil_transport_flux(
+                    self._q_advected_y_x_advected_mean,
+                    self._q_x_advected_mean,
+                    self._q_advected_x_y_advected_mean,
+                    self._q_y_advected_mean,
+                    x_mass_flux,
+                    y_mass_flux,
+                    q_x_flux,
+                    q_y_flux,
+                )
 
         if self._do_delnflux:
             self.delnflux(q, q_x_flux, q_y_flux, mass=mass)
