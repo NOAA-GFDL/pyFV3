@@ -1,11 +1,13 @@
 from f90nml import Namelist
-from gt4py.cartesian.gtscript import PARALLEL, computation, interval
 
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
 from ndsl.dsl.typing import FloatField
 from ndsl.stencils.testing import TranslateFortranData2Py
 from ndsl.stencils.testing.grid import Grid
+
+from gt4py.cartesian.gtscript import PARALLEL, computation, interval
+
 from pyfv3.stencils.map_single import QMIN_DEFAULT, MapSingle
 
 

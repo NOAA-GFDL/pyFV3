@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-import pyfv3.stencils.moist_cv as moist_cv
 from ndsl import (
     NDSLRuntime,
     Quantity,
@@ -34,9 +33,10 @@ from ndsl.performance import Timer
 from ndsl.stencils import copy
 from ndsl.stencils.c2l_ord import CubedToLatLon
 from ndsl.typing import Communicator
+
 from pyfv3._config import DynamicalCoreConfig
 from pyfv3.dycore_state import DycoreState
-from pyfv3.stencils import fvtp2d, tracer_2d_1l
+from pyfv3.stencils import fvtp2d, moist_cv, tracer_2d_1l
 from pyfv3.stencils.compute_total_energy import ComputeTotalEnergy
 from pyfv3.stencils.del2cubed import HyperdiffusionDamping
 from pyfv3.stencils.dyn_core import AcousticDynamics

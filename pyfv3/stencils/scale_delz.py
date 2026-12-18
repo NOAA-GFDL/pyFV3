@@ -1,6 +1,6 @@
-from gt4py.cartesian.gtscript import PARALLEL, computation, interval
-
 from ndsl.dsl.typing import FloatField
+
+from gt4py.cartesian.gtscript import PARALLEL, computation, interval
 
 
 def rescale_delz_1(

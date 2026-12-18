@@ -5,17 +5,6 @@ from ndsl.quantity.data_dimensions_field import DataDimensionsField, SparseNameM
 FVTracers = DataDimensionsField.declare()
 FVTracersAxisName = "fv_tracers"
 
-_EXPECTED_FV_TRACERS = [
-    "vapor",
-    "liquid",
-    "rain",
-    "ice",
-    "snow",
-    "graupel",
-    "cloud",
-]
-"""Expected tracers for FV dynamics to be able to run in the current state."""
-
 GEOS_tracers_mapping = {
     "vapor": 0,
     "liquid": 1,

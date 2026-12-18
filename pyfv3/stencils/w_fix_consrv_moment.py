@@ -1,6 +1,6 @@
-from gt4py.cartesian.gtscript import BACKWARD, FORWARD, PARALLEL, computation, interval
-
 from ndsl.dsl.typing import BoolFieldIJ, Float, FloatField, FloatFieldIJ
+
+from gt4py.cartesian.gtscript import BACKWARD, FORWARD, PARALLEL, computation, interval
 
 
 def W_fix_consrv_moment(

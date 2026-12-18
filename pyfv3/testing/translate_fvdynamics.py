@@ -20,6 +20,7 @@ from ndsl.grid import GridData
 from ndsl.performance import NullTimer
 from ndsl.stencils.testing import Grid, ParallelTranslateBaseSlicing
 from ndsl.typing import Communicator
+
 from pyfv3._config import DynamicalCoreConfig
 from pyfv3.dycore_state import DycoreState
 from pyfv3.stencils import fv_dynamics
@@ -301,11 +302,11 @@ class TranslateFVDynamics(ParallelTranslateBaseSlicing):
 
         outputs = {}
         storages = {}
-        for name, _properties in self.outputs.items():
+        for name in self.outputs.keys():
             if name in ["mfxd_FV", "mfyd_FV", "cxd_FV", "cyd_FV"]:
-                storages[name] = state[name[:-3]]._data
+                storages[name] = state[name[:-3]][:]
             elif isinstance(state[name], Quantity):
-                storages[name] = state[name]._data
+                storages[name] = state[name][:]
             elif len(self.outputs[name]["dims"]) > 0:
                 storages[name] = state[name]  # assume it's a storage
             else:
@@ -313,7 +314,7 @@ class TranslateFVDynamics(ParallelTranslateBaseSlicing):
         outputs.update(self._base.slice_output(storages))
         return outputs
 
-    def compute_sequential(self, *args: Any, **kwargs: dict) -> None:
+    def compute_sequential(self, _inputs_list: list, _communicator_list: list) -> Any:
         pytest.skip(
             f"{self.__class__} only has a mpirun implementation, not running in mock-parallel"
         )

@@ -31,8 +31,7 @@ version = "0.2.0"
 [project.optional-dependencies]
 dev = [
   "pyfv3[docs,ndsl,test]",
-  "pre-commit",
-  "flake8-pyproject"
+  "pre-commit"
 ]
 docs = [
   "mkdocs-material",
@@ -44,7 +43,7 @@ extras = [
   "pyfv3[ndsl]",
   "pyfv3[test]"
 ]
-ndsl = ["ndsl @ git+https://github.com/NOAA-GFDL/NDSL.git@2026.11.00"]
+ndsl = ["ndsl @ git+https://github.com/NOAA-GFDL/NDSL.git@2026.12.00"]
 test = [
   "coverage",
   "pytest",
@@ -57,7 +56,7 @@ Repository = "https://github.com/NOAA-GFDL/pyFV3"
 [tool.aliases]
 
 [tool.black]
-target-version = ["py312", "py313"]
+target-version = ["py312", "py313", "py314"]
 
 [tool.coverage.run]
 branch = true
@@ -67,15 +66,31 @@ source_pkgs = ["pyfv3"]
 
 [tool.flake8]
 exclude = ["docs"]
-extend-ignore = ["W503", "E302", "E203", "F841", "E501"]
+extend-ignore = [
+  # Redundant with black formatter
+  "E302",  # Blank lines before function
+  "E501",  # Line too long
+  "E704",  # One statement per line
+  "W293",  # Blank line contains whitespace
+  "W503",  # Linebreak before binary operator
+  # Clashes with NDSL/stencil syntax
+  "E203",  # Space before ":", e.g. `field[1, :]`
+  "F841",  # Local variable assigned but unused
+  # other
+  "B019"  # We'd like to keep using functools.lru_cache
+]
 max-line-length = 88
 
 [tool.isort]
 default_section = "THIRDPARTY"
-known_first_party = "pyfv3,ndsl,pyshield"
-known_third_party = "f90nml,pytest,xarray,numpy,mpi4py,gt4py"
+# We have to load direct GT4Py imports after NDSL imports to ensure that
+# NDSL can set the floating-point precision in GT4Py correctly.
+known_gt4py = "gt4py"
+known_ndsl = "ndsl"
+known_pyshield = "pyshield"
+known_third_party = "f90nml,pytest,xarray,numpy,mpi4py"
 profile = "black"
-sections = "FUTURE,STDLIB,THIRDPARTY,FIRSTPARTY,LOCALFOLDER"
+sections = "FUTURE,STDLIB,THIRDPARTY,NDSL,GT4PY,PYSHIELD,FIRSTPARTY,LOCALFOLDER"
 
 [tool.mypy]
 disallow_incomplete_defs = true
@@ -97,7 +112,9 @@ module = [
   "pyfv3.stencils.*",
   "pyfv3.initialization.test_cases.*",
   "pyfv3.initialization.init_utils",
-  "pyfv3.testing.validation"
+  "pyfv3.testing.validation",
+  # to be fixed (as good as possible) in a subsequent PR
+  "tests.*"
 ]
 
 [tool.setuptools]

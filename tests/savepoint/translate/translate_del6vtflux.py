@@ -1,9 +1,10 @@
 from f90nml import Namelist
 
-import pyfv3.stencils.delnflux as delnflux
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM, K_INTERFACE_DIM
 from ndsl.dsl.typing import Float
+
+from pyfv3.stencils import delnflux
 from pyfv3.testing import TranslateDycoreFortranData2Py
 
 

@@ -5,6 +5,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory, orchestrate
 from ndsl.constants import I_DIM, J_DIM, K_DIM
+
 from pyfv3.stencils import DivergenceDamping
 from pyfv3.testing import TranslateDycoreFortranData2Py
 from pyfv3.utils.functional_validation import get_subset_func
@@ -62,12 +63,12 @@ class TranslateA2B_Ord4(TranslateDycoreFortranData2Py):
         self.compute_obj = A2B_Ord4Compute(stencil_factory)
         self._subset = get_subset_func(
             self.grid.grid_indexing,
-            dims=[I_DIM, J_DIM, K_DIM],
+            dims=(I_DIM, J_DIM, K_DIM),
             n_halo=((3, 3), (3, 3)),
         )
 
     def compute_from_storage(self, inputs):
-        nord_col = self.grid.quantity_factory.zeros(dims=[K_DIM], units="unknown")
+        nord_col = self.grid.quantity_factory.zeros(dims=(K_DIM), units="unknown")
         nord_col[:] = nord_col.np.asarray(inputs.pop("nord_col"))
 
         # Assumption: see comment in D_SW.init()

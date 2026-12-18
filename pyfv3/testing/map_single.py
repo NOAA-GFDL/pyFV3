@@ -2,6 +2,7 @@ from typing import Any
 
 from ndsl import QuantityFactory, StencilFactory
 from ndsl.constants import I_INTERFACE_DIM, J_INTERFACE_DIM, K_DIM
+
 from pyfv3.stencils.map_single import MapSingle
 
 

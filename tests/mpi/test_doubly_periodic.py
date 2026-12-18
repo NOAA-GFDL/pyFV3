@@ -2,7 +2,6 @@ from datetime import timedelta
 from pathlib import Path
 from typing import cast
 
-import pyfv3.initialization.test_cases.initialize_baroclinic as baroclinic_init
 from ndsl import (
     Backend,
     CompilationConfig,
@@ -18,7 +17,9 @@ from ndsl import (
 )
 from ndsl.grid import DampingCoefficients, GridData, MetricTerms
 from ndsl.performance import NullTimer
+
 from pyfv3 import DynamicalCore, DynamicalCoreConfig
+from pyfv3.initialization.test_cases import initialize_baroclinic as baroclinic_init
 from pyfv3.tracers import default_ai2_tracers
 
 
@@ -136,7 +137,6 @@ def test_dycore_runs_one_step() -> None:
         config=config,
         phis=state.phis,
         state=state,
-        exclude_tracers=[],
         timestep=timedelta(seconds=255),
     )
 

@@ -1,6 +1,7 @@
 from ndsl import StencilFactory
 from ndsl.dsl.typing import Float, FloatField
 from ndsl.stencils.testing import TranslateFortranData2Py
+
 from pyfv3.stencils.remapping import pn2_pk_delp
 
 
@@ -37,7 +38,7 @@ class TranslatePN2_PK_DelP(TranslateFortranData2Py):
         super().__init__(grid, stencil_factory)
         self.stencil_factory = stencil_factory
         self.grid = grid
-        self.compute_func = testClass(self.stencil_factory, self.grid)  # type: ignore
+        self.compute_func = testClass(self.stencil_factory, self.grid)
         self.quantity_factory = grid.quantity_factory
 
         self.in_vars["data_vars"] = {

@@ -6,15 +6,20 @@ import sys
 from argparse import ArgumentParser, Namespace
 
 import f90nml
-import gt4py.cartesian.config
 from mpi4py import MPI
 
 from ndsl import Backend, LocalComm
+
+import gt4py.cartesian.config
+
 from pyfv3 import DynamicalCoreConfig
 
 local = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, local)
-from runfile.dynamics import get_experiment_info, setup_dycore  # noqa: E402
+from runfile.dynamics import (  # type: ignore[attr-defined] # noqa: #402
+    get_experiment_info,
+    setup_dycore,
+)
 
 
 def parse_args() -> Namespace:
