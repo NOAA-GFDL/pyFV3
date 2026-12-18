@@ -344,7 +344,7 @@ class TranslateFVDynamics(ParallelTranslateBaseSlicing):
 
         outputs = {}
         storages = {}
-        for name, _properties in self.outputs.items():
+        for name in self.outputs.keys():
             if isinstance(state[name], Quantity):
                 storages[name] = state[name][:]
             elif len(self.outputs[name]["dims"]) > 0:
@@ -354,7 +354,7 @@ class TranslateFVDynamics(ParallelTranslateBaseSlicing):
         outputs.update(self._base.slice_output(storages))
         return outputs
 
-    def compute_sequential(self, *args: Any, **kwargs: dict) -> None:
+    def compute_sequential(self, _inputs_list: list, _communicator_list: list) -> Any:
         pytest.skip(
             f"{self.__class__} only has a mpirun implementation, not running in mock-parallel"
         )
