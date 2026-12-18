@@ -1,13 +1,15 @@
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.dsl.typing import Float, FloatField
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import pe_halo
 from pyfv3.testing import TranslateDycoreFortranData2Py
 
 
 class PE_Halo_Wrapper:
-    def __init__(self, stencil_factory) -> None:
+    def __init__(self, stencil_factory: StencilFactory) -> None:
         ax_offsets_pe = stencil_factory.grid_indexing.axis_offsets(
             stencil_factory.grid_indexing.origin_full(),
             stencil_factory.grid_indexing.domain_full(add=(0, 0, 1)),
@@ -20,17 +22,17 @@ class PE_Halo_Wrapper:
             skip_passes=("PruneKCacheFills",),
         )
 
-    def __call__(self, pe, delp, ptop):
+    def __call__(self, pe: FloatField, delp: FloatField, ptop: Float) -> None:
         self._stencil(pe, delp, ptop)
 
 
 class TranslatePE_Halo(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "pe": {

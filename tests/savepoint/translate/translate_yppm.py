@@ -3,7 +3,7 @@ from f90nml import Namelist
 import ndsl.dsl.gt4py_utils as utils
 from ndsl import StencilFactory
 from ndsl.dsl.typing import Float
-from ndsl.stencils.testing import TranslateGrid
+from ndsl.stencils.testing import Grid, TranslateGrid
 
 from pyfv3.stencils import YPiecewiseParabolic
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -12,10 +12,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateYPPM(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "q": {"istart": "ifirst"},
@@ -33,13 +33,13 @@ class TranslateYPPM(TranslateDycoreFortranData2Py):
         self.grid = grid
         self.stencil_factory = stencil_factory
 
-    def ivars(self, inputs):
+    def ivars(self, inputs: dict) -> None:
         inputs["ifirst"] += TranslateGrid.fpy_model_index_offset
         inputs["ilast"] += TranslateGrid.fpy_model_index_offset
         inputs["ifirst"] = self.grid.global_to_local_x(int(inputs["ifirst"]))
         inputs["ilast"] = self.grid.global_to_local_x(int(inputs["ilast"]))
 
-    def process_inputs(self, inputs):
+    def process_inputs(self, inputs: dict) -> None:
         self.ivars(inputs)
         self.make_storage_data_input_vars(inputs)
         inputs["flux"] = utils.make_storage_from_shape(
@@ -48,7 +48,7 @@ class TranslateYPPM(TranslateDycoreFortranData2Py):
             dtype=Float,
         )
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> None:
         self.process_inputs(inputs)
         origin = self.grid.grid_indexing.origin_compute()
         domain = self.grid.grid_indexing.domain_compute(add=(1, 1, 0))
@@ -67,10 +67,10 @@ class TranslateYPPM(TranslateDycoreFortranData2Py):
 class TranslateYPPM_2(TranslateYPPM):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"]["q"]["serialname"] = "q_2"
         self.out_vars["flux"]["serialname"] = "flux_2"

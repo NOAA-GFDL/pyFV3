@@ -1,6 +1,7 @@
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import DGrid2AGrid2CGridVectors
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -9,10 +10,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateD2A2C_Vect(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         dord4 = True
         self.stencil_factory = stencil_factory

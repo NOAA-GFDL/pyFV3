@@ -102,7 +102,7 @@ class TranslateRemapping(TranslateDycoreFortranData2Py):
         self.stencil_factory = stencil_factory
         self.quantity_factory = grid.quantity_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         default_ai2_tracers(self.quantity_factory)
         wsd_2d = utils.make_storage_from_shape(
             inputs["wsd"].shape[0:2], backend=self.stencil_factory.backend

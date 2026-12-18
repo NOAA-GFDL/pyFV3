@@ -3,6 +3,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import UpdateHeightOnDGrid, d_sw
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -12,10 +13,10 @@ from pyfv3.utils.functional_validation import get_subset_func
 class TranslateUpdateDzD(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "surface_height": {"serialname": "zs"},
@@ -57,7 +58,7 @@ class TranslateUpdateDzD(TranslateDycoreFortranData2Py):
         self.ignore_near_zero_errors = {"zh": True, "wsd": True}
         self.near_zero = 1e-30
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         self.updatedzd = UpdateHeightOnDGrid(
             self.stencil_factory,
@@ -67,7 +68,8 @@ class TranslateUpdateDzD(TranslateDycoreFortranData2Py):
             self.grid.grid_type,
             self.config.hord_tm,
             column_namelist=d_sw.get_column_namelist(
-                self.config, quantity_factory=self.grid.quantity_factory
+                self.config.acoustic_dynamics.d_grid_shallow_water,
+                quantity_factory=self.grid.quantity_factory,
             ),
         )
         self.updatedzd(**inputs)

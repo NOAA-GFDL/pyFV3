@@ -6,7 +6,7 @@ import json
 import os
 from argparse import ArgumentParser, Namespace
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 import f90nml
 import numpy as np
@@ -86,8 +86,8 @@ def parse_args() -> Namespace:
 
 def set_experiment_info(
     experiment_name: str, time_step: int, backend: Backend, git_hash: str
-) -> Dict[str, Any]:
-    experiment: Dict[str, Any] = {}
+) -> dict[str, Any]:
+    experiment: dict[str, Any] = {}
     now = datetime.now()
     dt_string = now.strftime("%d/%m/%Y %H:%M:%S")
     experiment["setup"] = {}
@@ -101,7 +101,7 @@ def set_experiment_info(
     return experiment
 
 
-def collect_keys_from_data(times_per_step: List[Dict[str, float]]) -> List[str]:
+def collect_keys_from_data(times_per_step: list[dict[str, float]]) -> list[str]:
     """Collects all the keys in the list of dicts and returns a sorted version"""
     keys = set()
     for data_point in times_per_step:
@@ -113,16 +113,16 @@ def collect_keys_from_data(times_per_step: List[Dict[str, float]]) -> List[str]:
 
 
 def gather_timing_data(
-    times_per_step: List[Dict[str, float]],
-    results: Dict[str, Any],
+    times_per_step: list[dict[str, float]],
+    results: dict[str, Any],
     comm: MPI.Comm,
     root: int = 0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """returns an updated version of  the results dictionary owned
     by the root node to hold data on the substeps as well as the main loop timers"""
     is_root = comm.Get_rank() == root
     keys = collect_keys_from_data(times_per_step)
-    data: List[float] = []
+    data: list[float] = []
     for timer_name in keys:
         data.clear()
         for data_point in times_per_step:
@@ -139,7 +139,7 @@ def gather_timing_data(
     return results
 
 
-def write_global_timings(experiment: Dict[str, Any]) -> None:
+def write_global_timings(experiment: dict[str, Any]) -> None:
     now = datetime.now()
     filename = now.strftime("%Y-%m-%d-%H-%M-%S")
     with open(filename + ".json", "w") as outfile:
@@ -147,8 +147,8 @@ def write_global_timings(experiment: Dict[str, Any]) -> None:
 
 
 def gather_hit_counts(
-    hits_per_step: List[Dict[str, int]], results: Dict[str, Any]
-) -> Dict[str, Any]:
+    hits_per_step: list[dict[str, int]], results: dict[str, Any]
+) -> dict[str, Any]:
     """collects the hit count across all timers called in a program execution"""
     for data_point in hits_per_step:
         for name, value in data_point.items():
@@ -160,7 +160,7 @@ def gather_hit_counts(
     return results
 
 
-def get_experiment_info(data_directory: str) -> Tuple[str, bool]:
+def get_experiment_info(data_directory: str) -> tuple[str, bool]:
     config_yml = yaml.safe_load(
         open(
             data_directory + "/input.yml",
@@ -220,7 +220,7 @@ def collect_data_and_write_to_file(
 
 def setup_dycore(
     dycore_config, mpi_comm, backend: Backend, is_baroclinic_test_case, data_dir
-) -> Tuple[DynamicalCore, DycoreState, StencilFactory]:
+) -> tuple[DynamicalCore, DycoreState, StencilFactory]:
     # set up grid-dependent helper structures
     partitioner = CubedSpherePartitioner(TilePartitioner(dycore_config.layout))
     communicator = CubedSphereCommunicator(mpi_comm, partitioner)

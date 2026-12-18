@@ -3,14 +3,14 @@
 import copy
 import json
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 from mpi4py import MPI
 
 
-def set_experiment_info(experiment_setup: Dict[str, Any]) -> Dict[str, Any]:
-    experiment: Dict[str, Any] = {}
+def set_experiment_info(experiment_setup: dict[str, Any]) -> dict[str, Any]:
+    experiment: dict[str, Any] = {}
     now = datetime.now()
     dt_string = now.strftime("%d/%m/%Y %H:%M:%S")
     experiment["setup"] = {}
@@ -24,7 +24,7 @@ def set_experiment_info(experiment_setup: Dict[str, Any]) -> Dict[str, Any]:
     return experiment
 
 
-def collect_keys_from_data(times_per_step: List[Dict[str, float]]) -> List[str]:
+def collect_keys_from_data(times_per_step: list[dict[str, float]]) -> list[str]:
     """Collects all the keys in the list of dicts and returns a sorted version"""
     keys = set()
     for data_point in times_per_step:
@@ -36,10 +36,10 @@ def collect_keys_from_data(times_per_step: List[Dict[str, float]]) -> List[str]:
 
 
 def put_data_into_dict(
-    times_per_step: List[Dict[str, float]], results: Dict[str, Any]
-) -> Dict[str, Any]:
+    times_per_step: list[dict[str, float]], results: dict[str, Any]
+) -> dict[str, Any]:
     keys = collect_keys_from_data(times_per_step)
-    data: List[float] = []
+    data: list[float] = []
     for timer_name in keys:
         data.clear()
         for data_point in times_per_step:
@@ -50,18 +50,18 @@ def put_data_into_dict(
 
 
 def gather_timing_data(
-    times_per_step: List[Dict[str, float]],
-    results: Dict[str, Any],
+    times_per_step: list[dict[str, float]],
+    results: dict[str, Any],
     comm: MPI.Comm,
     root: int = 0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     returns an updated version of  the results dictionary owned
     by the root node to hold data on the substeps as well as the main loop timers
     """
     is_root = comm.Get_rank() == root
     keys = collect_keys_from_data(times_per_step)
-    data: List[float] = []
+    data: list[float] = []
     for timer_name in keys:
         data.clear()
         for data_point in times_per_step:
@@ -80,7 +80,7 @@ def gather_timing_data(
 
 
 def write_global_timings(
-    experiment: Dict[str, Any], experiment_info: Dict[str, Any]
+    experiment: dict[str, Any], experiment_info: dict[str, Any]
 ) -> None:
     now = datetime.now()
     halo_str = "haloupade" if experiment_info["halo_update"] else "nohalo"
@@ -97,8 +97,8 @@ def write_global_timings(
 
 
 def gather_hit_counts(
-    hits_per_step: List[Dict[str, int]], results: Dict[str, Any]
-) -> Dict[str, Any]:
+    hits_per_step: list[dict[str, int]], results: dict[str, Any]
+) -> dict[str, Any]:
     """collects the hit count across all timers called in a program execution"""
     for data_point in hits_per_step:
         for name, value in data_point.items():
@@ -110,10 +110,10 @@ def gather_hit_counts(
 
 
 def collect_data_and_write_to_file(
-    comm: Optional[MPI.Comm],
-    hits_per_step: List[Dict[str, int]],
-    times_per_step: List[Dict[str, float]],
-    experiment_setup: Dict[str, Any],
+    comm: MPI.Comm | None,
+    hits_per_step: list[dict[str, int]],
+    times_per_step: list[dict[str, float]],
+    experiment_setup: dict[str, Any],
 ) -> None:
     """
     collect the gathered data from all the ranks onto rank 0 and write the timing file

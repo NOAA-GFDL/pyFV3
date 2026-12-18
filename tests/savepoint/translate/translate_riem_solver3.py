@@ -1,6 +1,9 @@
+from typing import Any
+
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.stencils.testing import Grid
 
 from pyfv3 import _config as spec
 from pyfv3.stencils import NonhydrostaticVerticalSolver
@@ -10,10 +13,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateRiem_Solver3(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.vertical_solver = NonhydrostaticVerticalSolver(
             stencil_factory,
@@ -81,6 +84,6 @@ class TranslateRiem_Solver3(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def compute_func(self, **kwargs):
-        kwargs["last_call"] = bool(kwargs["last_call"])
-        return self.vertical_solver(**kwargs)
+    def compute_func(self, **inputs: Any) -> None:
+        inputs["last_call"] = bool(inputs["last_call"])
+        self.vertical_solver(**inputs)

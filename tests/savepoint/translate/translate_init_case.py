@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 import numpy as np
 import pytest
@@ -13,6 +13,7 @@ from ndsl import (
     SubtileGridSizer,
     TilePartitioner,
 )
+from ndsl.comm.communicator import Communicator
 from ndsl.constants import (
     I_DIM,
     I_INTERFACE_DIM,
@@ -23,7 +24,7 @@ from ndsl.constants import (
     N_HALO_DEFAULT,
 )
 from ndsl.grid import GridData, MetricTerms
-from ndsl.stencils.testing import ParallelTranslateBaseSlicing
+from ndsl.stencils.testing import Grid, ParallelTranslateBaseSlicing
 from ndsl.stencils.testing.grid import TRACER_DIM
 
 from pyfv3 import DycoreState, DynamicalCoreConfig
@@ -34,7 +35,7 @@ from pyfv3.testing import NullComm, TranslateDycoreFortranData2Py
 
 
 class TranslateInitCase(ParallelTranslateBaseSlicing):
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "u": {
             "name": "x_wind",
             "dims": [I_DIM, J_INTERFACE_DIM, K_DIM],
@@ -128,10 +129,10 @@ class TranslateInitCase(ParallelTranslateBaseSlicing):
 
     def __init__(
         self,
-        grid_list,
+        grid_list: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid_list, namelist, stencil_factory)
         grid = grid_list[0]
         self._base.in_vars["data_vars"] = {}
@@ -176,7 +177,9 @@ class TranslateInitCase(ParallelTranslateBaseSlicing):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    def compute_sequential(self, *args, **kwargs):
+    def compute_sequential(
+        self, _inputs_list: list, _communicator_list: list[Communicator]
+    ) -> Any:
         pytest.skip(
             f"{self.__class__} only has a mpirun implementation, "
             "not running in mock-parallel"
@@ -197,7 +200,7 @@ class TranslateInitCase(ParallelTranslateBaseSlicing):
         outputs.update(self._base.slice_output(arrays))
         return outputs
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         metric_terms = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -207,9 +210,9 @@ class TranslateInitCase(ParallelTranslateBaseSlicing):
         )
 
         sizer = SubtileGridSizer.from_tile_params(
-            nx_tile=self.config.nx_tile,
-            ny_tile=self.config.nx_tile,
-            nz=self.config.nz,
+            nx_tile=self.config.ntiles,
+            ny_tile=self.config.ntiles,
+            nz=self.config.npz,
             n_halo=N_HALO_DEFAULT,
             layout=self.config.layout,
             tile_partitioner=communicator.partitioner.tile,
@@ -228,16 +231,17 @@ class TranslateInitCase(ParallelTranslateBaseSlicing):
             adiabatic=self.config.adiabatic,
             hydrostatic=self.config.hydrostatic,
             moist_phys=self.config.moist_phys,
+            sw_dynamics=self.config.sw_dynamics,
             comm=communicator,
         )
 
-        state.q4d = {}
+        state.q4d = {}  # type: ignore
         for tracer in utils.tracer_variables:
-            state.q4d[tracer] = getattr(state, tracer)
+            state.q4d[tracer] = getattr(state, tracer)  # type: ignore
         return self.outputs_from_state(state)
 
 
-def make_sliced_inputs_dict(inputs, slice_2d):
+def make_sliced_inputs_dict(inputs: dict, slice_2d: Any) -> dict:
     sliced_inputs = {}
     for k, v in inputs.items():
         if isinstance(v, np.ndarray) and len(v.shape) > 1:
@@ -254,10 +258,10 @@ def make_sliced_inputs_dict(inputs, slice_2d):
 class TranslateInitPreJab(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {"ak": {}, "bk": {}, "delp": {}}
         self.in_vars["parameters"] = ["ptop"]
@@ -287,7 +291,7 @@ class TranslateInitPreJab(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         for k, v in inputs.items():
             if k != "ptop":
@@ -312,10 +316,10 @@ class TranslateInitPreJab(TranslateDycoreFortranData2Py):
 class TranslateJablonowskiBaroclinic(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "delp": {},
@@ -353,7 +357,7 @@ class TranslateJablonowskiBaroclinic(TranslateDycoreFortranData2Py):
         self.max_error = 1e-13
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         # testing just numpy arrays for this
         for k, v in inputs.items():
@@ -401,10 +405,10 @@ class TranslateJablonowskiBaroclinic(TranslateDycoreFortranData2Py):
 class TranslatePVarAuxiliaryPressureVars(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "delp": {},
@@ -437,7 +441,7 @@ class TranslatePVarAuxiliaryPressureVars(TranslateDycoreFortranData2Py):
             self.out_vars[var] = self.in_vars["data_vars"][var]
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         # testing just numpy arrays for this
         for k, v in inputs.items():
@@ -461,10 +465,10 @@ class TranslateAquaplanet(TranslateDycoreFortranData2Py):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "u": {},
@@ -498,8 +502,8 @@ class TranslateAquaplanet(TranslateDycoreFortranData2Py):
         self.max_error = 1e-13
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
-        mpi_comm = NullComm(
+    def compute(self, inputs: dict) -> dict:
+        mpi_comm: Communicator = NullComm(
             rank=self.grid.rank,
             total_ranks=6 * self.config.layout[0] * self.config.layout[1],
         )

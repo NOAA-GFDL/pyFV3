@@ -4,6 +4,7 @@ import ndsl.dsl.gt4py_utils as utils
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
 from ndsl.dsl.typing import Float
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import FiniteVolumeTransport
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -12,10 +13,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateFvTp2d(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "q": {},
@@ -43,7 +44,7 @@ class TranslateFvTp2d(TranslateDycoreFortranData2Py):
         self.stencil_factory = stencil_factory
 
     # use_sg -- 'dx', 'dy', 'rdxc', 'rdyc', 'sin_sg needed
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         inputs["q_x_flux"] = utils.make_storage_from_shape(
             self.maxshape,
             self.grid.full_origin(),
@@ -88,10 +89,10 @@ class TranslateFvTp2d(TranslateDycoreFortranData2Py):
 class TranslateFvTp2d_2(TranslateFvTp2d):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         del self.in_vars["data_vars"]["mass"]
         del self.in_vars["data_vars"]["x_mass_flux"]

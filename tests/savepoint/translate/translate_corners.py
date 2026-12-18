@@ -1,10 +1,12 @@
-from typing import Any, Dict
+from typing import Any
 
 from f90nml import Namelist
 
 import ndsl.dsl.gt4py_utils as utils
 from ndsl import StencilFactory
+from ndsl.dsl.typing import Float, FloatField
 from ndsl.stencils import corners
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils.copy_corners import CopyCornersX, CopyCornersY
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -13,17 +15,17 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateFill4Corners(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {"q4c": {}}
         self.in_vars["parameters"] = ["dir"]
-        self.out_vars: Dict[str, Any] = {"q4c": {}}
+        self.out_vars: dict[str, Any] = {"q4c": {}}
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         origin = self.grid.full_origin()
         domain = self.grid.domain_shape_full()
@@ -49,17 +51,17 @@ class TranslateFill4Corners(TranslateDycoreFortranData2Py):
 class TranslateFillCorners(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {"divg_d": {}, "nord_col": {}}
         self.in_vars["parameters"] = ["dir"]
         self.out_vars = {"divg_d": {"iend": grid.ied + 1, "jend": grid.jed + 1}}
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         nord_column = inputs["nord_col"][:]
         utils.device_sync(backend=self.stencil_factory.backend)
         for nord in utils.unique(nord_column):
@@ -96,19 +98,19 @@ class TranslateFillCorners(TranslateDycoreFortranData2Py):
 class TranslateCopyCorners(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {"q": {}}
         self.in_vars["parameters"] = ["dir"]
-        self.out_vars: Dict[str, Any] = {"q": {}}
+        self.out_vars: dict[str, Any] = {"q": {}}
         self._copy_corners_x = CopyCornersX(stencil_factory)
         self._copy_corners_y = CopyCornersY(stencil_factory)
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         if inputs["dir"] == 1:
             self._copy_corners_x(inputs["q"])
         elif inputs["dir"] == 2:
@@ -119,7 +121,13 @@ class TranslateCopyCorners(TranslateDycoreFortranData2Py):
 
 
 class FillCornersVector_Wrapper:
-    def __init__(self, stencil_factory, axes_offsets, origin, domain):
+    def __init__(
+        self,
+        stencil_factory: StencilFactory,
+        axes_offsets: dict,
+        origin: tuple[int, int, int],
+        domain: tuple[int, int, int],
+    ) -> None:
         self.stencil = stencil_factory.from_origin_domain(
             corners.fill_corners_dgrid_defn,
             externals=axes_offsets,
@@ -129,31 +137,31 @@ class FillCornersVector_Wrapper:
 
     def __call__(
         self,
-        x_in,
-        x_out,
-        y_in,
-        y_out,
-        mysign,
-    ):
+        x_in: FloatField,
+        x_out: FloatField,
+        y_in: FloatField,
+        y_out: FloatField,
+        mysign: Float,
+    ) -> None:
         self.stencil(x_in, x_out, y_in, y_out, mysign)
 
 
 class TranslateFillCornersVector(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {"vc": {}, "uc": {}, "nord_col": {}}
-        self.out_vars: Dict[str, Any] = {
+        self.out_vars: dict[str, Any] = {
             "vc": grid.y3d_domain_dict(),
             "uc": grid.x3d_domain_dict(),
         }
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         nord_column = inputs["nord_col"][:]
         self.make_storage_data_input_vars(inputs)
         for nord in utils.unique(nord_column):

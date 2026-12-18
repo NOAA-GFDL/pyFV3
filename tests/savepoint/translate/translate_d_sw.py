@@ -2,7 +2,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.dsl.gt4py import PARALLEL, computation, interval
-from ndsl.dsl.typing import FloatField, FloatFieldIJ
+from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
 from ndsl.stencils.testing.grid import Grid
 
 from pyfv3.stencils import d_sw
@@ -72,9 +72,9 @@ def ubke(
     rsina: FloatFieldIJ,
     ut: FloatField,
     ub: FloatField,
-    dt4: float,
-    dt5: float,
-):
+    dt4: Float,
+    dt5: Float,
+) -> None:
     with computation(PARALLEL), interval(...):
         dt = 2.0 * dt5
         ub, _ = d_sw.interpolate_uc_vc_to_cell_corners(uc, vc, cosa, rsina, ut, ut)
@@ -84,10 +84,10 @@ def ubke(
 class TranslateUbKE(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "uc": {},
@@ -105,7 +105,7 @@ class TranslateUbKE(TranslateDycoreFortranData2Py):
             ubke, externals=ax_offsets, origin=origin, domain=domain
         )
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         inputs["cosa"] = self.grid.cosa
         inputs["rsina"] = self.grid.rsina
         self.compute_func(**inputs)
@@ -119,9 +119,9 @@ def vbke(
     rsina: FloatFieldIJ,
     vt: FloatField,
     vb: FloatField,
-    dt4: float,
-    dt5: float,
-):
+    dt4: Float,
+    dt5: Float,
+) -> None:
     with computation(PARALLEL), interval(...):
         dt = 2.0 * dt5
         _, vb = d_sw.interpolate_uc_vc_to_cell_corners(uc, vc, cosa, rsina, vt, vt)
@@ -131,10 +131,10 @@ def vbke(
 class TranslateVbKE(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "vc": {},
@@ -152,7 +152,7 @@ class TranslateVbKE(TranslateDycoreFortranData2Py):
             vbke, externals=ax_offsets, origin=origin, domain=domain
         )
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         inputs["cosa"] = self.grid.cosa
         inputs["rsina"] = self.grid.rsina
         self.compute_func(**inputs)
@@ -162,10 +162,10 @@ class TranslateVbKE(TranslateDycoreFortranData2Py):
 class TranslateFluxCapacitor(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "cx": grid.x3d_compute_domain_y_dict(),
@@ -191,10 +191,10 @@ class TranslateFluxCapacitor(TranslateDycoreFortranData2Py):
 class TranslateHeatDiss(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "fx2": {},
@@ -211,9 +211,10 @@ class TranslateHeatDiss(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         column_namelist = d_sw.get_column_namelist(
-            config=self.config, quantity_factory=self.grid.quantity_factory
+            config=self.config.acoustic_dynamics.d_grid_shallow_water,
+            quantity_factory=self.grid.quantity_factory,
         )
         # TODO add these to the serialized data or remove the test
         inputs["damp_w"] = column_namelist["damp_w"]
@@ -232,10 +233,10 @@ class TranslateHeatDiss(TranslateDycoreFortranData2Py):
 class TranslateWdivergence(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "q": {"serialname": "w"},
@@ -251,7 +252,7 @@ class TranslateWdivergence(TranslateDycoreFortranData2Py):
             domain=self.grid.domain_shape_compute(),
         )
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         inputs["rarea"] = self.grid.rarea
         self.compute_func(**inputs)
         return inputs

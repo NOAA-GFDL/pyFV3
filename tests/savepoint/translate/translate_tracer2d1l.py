@@ -1,9 +1,12 @@
+from typing import Any
+
 import pytest
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.comm.communicator import Communicator
 from ndsl.constants import I_DIM, J_DIM, K_DIM
-from ndsl.stencils.testing import ParallelTranslate
+from ndsl.stencils.testing import Grid, ParallelTranslate
 
 from pyfv3 import DynamicalCoreConfig
 from pyfv3.stencils import FiniteVolumeTransport, TracerAdvection
@@ -21,10 +24,10 @@ class TranslateTracer2D1L(ParallelTranslate):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self._base.in_vars["data_vars"] = {
             "tracers": {},
@@ -43,14 +46,13 @@ class TranslateTracer2D1L(ParallelTranslate):
             n_halo=((0, 0), (0, 0)),
         )
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
-        self.quantity_factory = grid.quantity_factory
 
-    def collect_input_data(self, serializer, savepoint):
+    def collect_input_data(self, serializer, savepoint):  # type: ignore
         input_data = self._base.collect_input_data(serializer, savepoint)
         return input_data
 
-    def compute_parallel(self, inputs, communicator):
-        default_ai2_tracers(self.quantity_factory)
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
+        default_ai2_tracers(self.grid.quantity_factory)
         self._base.make_storage_data_input_vars(inputs)
 
         quantity_tracers = self.grid.quantity_factory.from_array(
@@ -92,17 +94,9 @@ class TranslateTracer2D1L(ParallelTranslate):
         outputs = self._base.slice_output(inputs)
         return outputs
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, _inputs_list: list, _communicator_list: list[Communicator]
+    ) -> Any:
         pytest.skip(
             f"{self.__class__} only has a mpirun implementation, not running in mock-parallel"
         )
-
-    def subset_output(self, varname: str, output):
-        """
-        Given an output array, return the slice of the array which we'd
-        like to validate against reference data
-        """
-        if varname in ["tracers"]:
-            return self._subset(output)
-
-        return output

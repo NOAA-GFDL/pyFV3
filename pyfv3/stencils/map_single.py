@@ -133,7 +133,7 @@ class MapSingle(NDSLRuntime):
         q1: FloatField,
         pe1: FloatField,
         pe2: FloatField,
-        qs: Optional[FloatFieldIJ] = None,
+        qs: Optional["FloatFieldIJ"] = None,
         qmin: Float = 0.0,
     ) -> None:
         """

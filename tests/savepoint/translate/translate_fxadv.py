@@ -3,6 +3,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import FiniteVolumeFluxPrep
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -12,10 +13,10 @@ from pyfv3.utils.functional_validation import get_subset_func
 class TranslateFxAdv(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         utinfo = grid.x3d_domain_dict()
         utinfo["serialname"] = "ut"
@@ -67,7 +68,7 @@ class TranslateFxAdv(TranslateDycoreFortranData2Py):
 
         return output
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         self.compute_func(**inputs)
         for name in ["uc_contra", "vc_contra"]:
             inputs[name] = self.subset_output(name, inputs[name])

@@ -1,8 +1,9 @@
-from typing import Any, Dict
+from typing import Any
 
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import HyperdiffusionDamping
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -11,17 +12,17 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateDel2Cubed(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {"qdel": {}}
         self.in_vars["parameters"] = ["nmax", "cd"]
-        self.out_vars: Dict[str, Any] = {"qdel": {}}
+        self.out_vars: dict[str, Any] = {"qdel": {}}
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         hyperdiffusion = HyperdiffusionDamping(
             self.stencil_factory,
             quantity_factory=self.grid.quantity_factory,

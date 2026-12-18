@@ -1,8 +1,9 @@
-from typing import Any, Dict
+from typing import Any
 
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import AdjustNegativeTracerMixingRatio
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -11,10 +12,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateNeg_Adj3(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "qvapor": {},
@@ -30,7 +31,7 @@ class TranslateNeg_Adj3(TranslateDycoreFortranData2Py):
             "peln": {"istart": grid.is_, "jstart": grid.js, "kaxis": 1},
         }
         self.in_vars["parameters"] = []
-        self.out_vars: Dict[str, Any] = {
+        self.out_vars: dict[str, Any] = {
             "qvapor": {},
             "qliquid": {},
             "qice": {},
@@ -42,7 +43,7 @@ class TranslateNeg_Adj3(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         compute_fn = AdjustNegativeTracerMixingRatio(
             self.stencil_factory,

@@ -1,10 +1,12 @@
 from types import SimpleNamespace
+from typing import Any
 
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.comm.communicator import Communicator
 from ndsl.constants import I_DIM, J_DIM, K_DIM, K_INTERFACE_DIM
-from ndsl.stencils.testing import ParallelTranslateBaseSlicing
+from ndsl.stencils.testing import Grid, ParallelTranslateBaseSlicing
 
 from pyfv3 import DryConvectiveAdjustment
 from pyfv3._config import DynamicalCoreConfig
@@ -127,12 +129,12 @@ class TranslateFVSubgridZ(ParallelTranslateBaseSlicing):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-        *args,
-        **kwargs,
-    ):
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory, *args, **kwargs)
         self._base.in_vars["data_vars"] = {
             "pe": {
@@ -175,10 +177,9 @@ class TranslateFVSubgridZ(ParallelTranslateBaseSlicing):
         for var in ["pe", "peln", "delp", "delz", "pkz"]:
             self._base.out_vars.pop(var)
 
-        self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, _communicator: Communicator) -> Any:
         state = self.state_from_inputs(inputs)
         fvsubgridz = DryConvectiveAdjustment(
             self.stencil_factory,
@@ -190,14 +191,16 @@ class TranslateFVSubgridZ(ParallelTranslateBaseSlicing):
         )
         state_namespace = SimpleNamespace(**state)
         fvsubgridz(
-            state_namespace,
+            state_namespace,  # type: ignore[arg-type]
             state_namespace.u_dt,
             state_namespace.v_dt,
             state_namespace.dt,
         )
         return self.outputs_from_state(state)
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         state_list = self.state_list_from_inputs_list(inputs_list)
         for state in state_list:
             fvsubgridz = DryConvectiveAdjustment(
@@ -210,7 +213,7 @@ class TranslateFVSubgridZ(ParallelTranslateBaseSlicing):
             )
             state_namespace = SimpleNamespace(**state)
             fvsubgridz(
-                state_namespace,
+                state_namespace,  # type: ignore[arg-type]
                 state_namespace.u_dt,
                 state_namespace.v_dt,
                 state_namespace.dt,

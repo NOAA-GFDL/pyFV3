@@ -1,8 +1,9 @@
-from typing import Any, Dict
+from typing import Any
 
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import temperature_adjust
 from pyfv3.stencils.dyn_core import get_nk_heat_dissipation
@@ -14,10 +15,10 @@ class TranslatePressureAdjustedTemperature_NonHydrostatic(
 ):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         n_adj = get_nk_heat_dissipation(
             config=self.config.d_grid_shallow_water,
@@ -38,10 +39,10 @@ class TranslatePressureAdjustedTemperature_NonHydrostatic(
             "heat_source": {"serialname": "heat_source_dyn"},
         }
         self.in_vars["parameters"] = ["bdt"]
-        self.out_vars: Dict[str, Dict[Any, Any]] = {"pt": {}}
+        self.out_vars: dict[str, dict[Any, Any]] = {"pt": {}}
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         inputs["delt_time_factor"] = abs(inputs["bdt"] * self.config.delt_max)
         del inputs["bdt"]
         self.compute_func(**inputs)
