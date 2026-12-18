@@ -796,7 +796,7 @@ class DynamicalCore(NDSLRuntime):
                     with timer.clock("Omega"):
                         if self.config.nf_omega > 0:
                             self._omega_halo_updater.update()
-                            self._hyperdiffusion(state.omga, Float(0.18) * self._da_min)
+                            self._hyperdiffusion(state.omga, 0.18 * self._da_min)
 
         with timer.clock("AdjNegRatio"):
             if self.config.nwat >= 6:
