@@ -3,6 +3,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import UpdateGeopotentialHeightOnCGrid
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -12,10 +13,10 @@ from pyfv3.utils.functional_validation import get_subset_func
 class TranslateUpdateDzC(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.stencil_factory = stencil_factory
         update_gz_on_c_grid = UpdateGeopotentialHeightOnCGrid(
@@ -26,9 +27,9 @@ class TranslateUpdateDzC(TranslateDycoreFortranData2Py):
             grid_type=self.config.grid_type,
         )
 
-        def compute(**kwargs):
-            kwargs["dt"] = kwargs.pop("dt2")
-            update_gz_on_c_grid(**kwargs)
+        def compute(**inputs: dict) -> None:
+            inputs["dt"] = inputs.pop("dt2")
+            update_gz_on_c_grid(**inputs)
 
         self.compute_func = compute
         self.in_vars["data_vars"] = {
@@ -54,7 +55,7 @@ class TranslateUpdateDzC(TranslateDycoreFortranData2Py):
             n_halo=((0, 0), (0, 0)),
         )
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         outputs = super().compute(inputs)
         outputs["gz"] = self.subset_output("gz", outputs["gz"])
         outputs["ws"] = self.subset_output("ws", outputs["ws"])

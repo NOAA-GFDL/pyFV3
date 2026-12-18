@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 import numpy as np
 import pytest
@@ -6,6 +6,7 @@ from f90nml import Namelist
 
 import ndsl.dsl.gt4py_utils as utils
 from ndsl import StencilFactory
+from ndsl.comm.communicator import Communicator
 from ndsl.constants import (
     I_DIM,
     I_INTERFACE_DIM,
@@ -53,17 +54,19 @@ class TranslateGnomonicGrids(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, _inputs: dict, _communicator: Communicator) -> Any:
         pytest.skip(f"{self.__class__} not running in parallel")
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         outputs = []
         self.max_error = 2e-14
         for inputs in inputs_list:
             outputs.append(self.compute(inputs))
         return outputs
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         gnomonic_grid(
             self.grid.grid_type,
             inputs["lon"],
@@ -104,20 +107,22 @@ class TranslateMirrorGrid(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, _inputs: dict, _communicator: Communicator) -> Any:
         pytest.skip(f"{self.__class__} not running in parallel")
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         outputs = []
         outputs.append(self.compute(inputs_list[0]))
         for inputs in inputs_list[1:]:
             outputs.append(inputs)
         return outputs
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         global_mirror_grid(
             inputs["master_grid_global"],
-            self.inputs["master_grid_global"]["n_halo"],
+            self.inputs["master_grid_global"]["n_halo"],  # type: ignore[index]
             inputs["master_npx"],
             inputs["master_npy"],
             np,
@@ -129,10 +134,10 @@ class TranslateMirrorGrid(ParallelTranslateGrid):
 class TranslateGridAreas(ParallelTranslateGrid):
     def __init__(
         self,
-        rank_grids,
+        rank_grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(rank_grids, namelist, stencil_factory)
         self.max_error = 1e-10
         self.near_zero = 3e-14
@@ -219,7 +224,7 @@ class TranslateGridAreas(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -239,7 +244,7 @@ class TranslateGridAreas(ParallelTranslateGrid):
 
 class TranslateGridGrid(ParallelTranslateGrid):
     max_error = 1e-14
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "grid_global": {
             "name": "grid",
             "dims": [
@@ -265,10 +270,10 @@ class TranslateGridGrid(ParallelTranslateGrid):
 
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 1.0e-13
         self.near_zero = 1e-14
@@ -276,7 +281,7 @@ class TranslateGridGrid(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -294,10 +299,10 @@ class TranslateGridGrid(ParallelTranslateGrid):
 class TranslateDxDy(ParallelTranslateGrid):
     def __init__(
         self,
-        rank_grids,
+        rank_grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(rank_grids, namelist, stencil_factory)
         self.max_error = 3e-14
         self.stencil_factory = stencil_factory
@@ -327,7 +332,7 @@ class TranslateDxDy(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -347,10 +352,10 @@ class TranslateDxDy(ParallelTranslateGrid):
 class TranslateAGrid(ParallelTranslateGrid):
     def __init__(
         self,
-        rank_grids,
+        rank_grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(rank_grids, namelist, stencil_factory)
         self.max_error = 1e-13
         self.stencil_factory = stencil_factory
@@ -389,7 +394,7 @@ class TranslateAGrid(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -435,7 +440,7 @@ class TranslateInitGrid(ParallelTranslateGrid):
             "dims": [],
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "gridvar": {
             "name": "grid",
             "dims": [
@@ -494,10 +499,10 @@ class TranslateInitGrid(ParallelTranslateGrid):
 
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 3e-12
         self.near_zero = 3e-14
@@ -505,7 +510,7 @@ class TranslateInitGrid(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -513,9 +518,9 @@ class TranslateInitGrid(ParallelTranslateGrid):
             communicator=communicator,
             backend=self.stencil_factory.backend,
             grid_type=self.config.grid_type,
-            dx_const=self.config.dx_const,
-            dy_const=self.config.dy_const,
-            deglat=self.config.deglat,
+            dx_const=self.config.dx_const,  # type: ignore[attr-defined]
+            dy_const=self.config.dy_const,  # type: ignore[attr-defined]
+            deglat=self.config.deglat,  # type: ignore[attr-defined]
         )
         state = {}
         for metric_term, metadata in self.outputs.items():
@@ -524,7 +529,7 @@ class TranslateInitGrid(ParallelTranslateGrid):
 
 
 class TranslateSetEta(ParallelTranslateGrid):
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "npz": {
             "name": "npz",
             "dims": [],
@@ -546,7 +551,7 @@ class TranslateSetEta(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "ptop": {
             "name": "ptop",
             "dims": [],
@@ -564,16 +569,18 @@ class TranslateSetEta(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         pytest.skip(f"{self.__class__} not running in parallel")
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         state_list = []
         for inputs in inputs_list:
             state_list.append(self._compute_local(inputs))
         return self.outputs_list_from_state_list(state_list)
 
-    def _compute_local(self, inputs):
+    def _compute_local(self, inputs: dict) -> dict:
         state = self.state_from_inputs(inputs)
         pressure_coefficients = set_hybrid_pressure_coefficients(state["npz"])
         state["ptop"] = pressure_coefficients.ptop
@@ -586,10 +593,10 @@ class TranslateSetEta(ParallelTranslateGrid):
 class TranslateUtilVectors(ParallelTranslateGrid):
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 3e-12
         self.near_zero = 1e-13
@@ -630,7 +637,7 @@ class TranslateUtilVectors(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "grid": {
             "name": "grid",
             "dims": [
@@ -692,7 +699,7 @@ class TranslateUtilVectors(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "ec1": {
             "name": "ec1",
             "dims": [MetricTerms.CARTESIAN_DIM, I_DIM, J_DIM],
@@ -741,7 +748,7 @@ class TranslateUtilVectors(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -762,10 +769,10 @@ class TranslateUtilVectors(ParallelTranslateGrid):
 class TranslateTrigSg(ParallelTranslateGrid):
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 2.5e-10
         self.near_zero = 1e-14
@@ -797,7 +804,7 @@ class TranslateTrigSg(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "grid": {
             "name": "grid",
             "dims": [
@@ -913,7 +920,7 @@ class TranslateTrigSg(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "cos_sg1": {
             "name": "cos_sg1",
             "dims": [I_DIM, J_DIM],
@@ -1006,7 +1013,7 @@ class TranslateTrigSg(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -1033,10 +1040,10 @@ class TranslateAAMCorrection(ParallelTranslateGrid):
     # will eliminate most points getting tested.
     def __init__(
         self,
-        rank_grids,
+        rank_grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(rank_grids, namelist, stencil_factory)
         self.max_error = 1e-14
         self.near_zero = 1e-14
@@ -1044,7 +1051,7 @@ class TranslateAAMCorrection(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "grid": {
             "name": "grid",
             "dims": [
@@ -1067,7 +1074,7 @@ class TranslateAAMCorrection(ParallelTranslateGrid):
             "n_halo": 0,
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "l2c_v": {
             "name": "l2c_v",
             "dims": [I_INTERFACE_DIM, J_DIM],
@@ -1082,7 +1089,7 @@ class TranslateAAMCorrection(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -1102,10 +1109,10 @@ class TranslateAAMCorrection(ParallelTranslateGrid):
 class TranslateDerivedTrig(ParallelTranslateGrid):
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 8.5e-14
         self.near_zero = 3e-14
@@ -1123,7 +1130,7 @@ class TranslateDerivedTrig(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "grid": {
             "name": "grid",
             "dims": [
@@ -1298,7 +1305,7 @@ class TranslateDerivedTrig(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "ee1": {
             "name": "ee1",
             "dims": [
@@ -1375,7 +1382,7 @@ class TranslateDerivedTrig(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -1414,16 +1421,16 @@ class TranslateDerivedTrig(ParallelTranslateGrid):
 class TranslateDivgDel6(ParallelTranslateGrid):
     def __init__(
         self,
-        rank_grids,
+        rank_grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(rank_grids, namelist, stencil_factory)
         self.max_error = 4e-14
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "sin_sg1": {
             "name": "sin_sg1",
             "dims": [I_DIM, J_DIM],
@@ -1495,7 +1502,7 @@ class TranslateDivgDel6(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "divg_u": {
             "name": "divg_u",
             "dims": [I_DIM, J_INTERFACE_DIM],
@@ -1518,7 +1525,7 @@ class TranslateDivgDel6(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -1548,10 +1555,10 @@ class TranslateDivgDel6(ParallelTranslateGrid):
 class TranslateInitCubedtoLatLon(ParallelTranslateGrid):
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 3.0e-14
         self._base.in_vars["data_vars"] = {
@@ -1567,7 +1574,7 @@ class TranslateInitCubedtoLatLon(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "agrid": {
             "name": "agrid",
             "dims": [I_DIM, J_DIM, MetricTerms.LON_OR_LAT_DIM],
@@ -1589,7 +1596,7 @@ class TranslateInitCubedtoLatLon(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "vlon": {
             "name": "vlon",
             "dims": [I_DIM, J_DIM, MetricTerms.CARTESIAN_DIM],
@@ -1652,7 +1659,7 @@ class TranslateInitCubedtoLatLon(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -1675,16 +1682,16 @@ class TranslateInitCubedtoLatLon(ParallelTranslateGrid):
 class TranslateEdgeFactors(ParallelTranslateGrid):
     def __init__(
         self,
-        rank_grids,
+        rank_grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(rank_grids, namelist, stencil_factory)
         self.max_error = 3e-13
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "grid": {
             "name": "grid",
             "dims": [
@@ -1744,7 +1751,7 @@ class TranslateEdgeFactors(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "edge_s": {
             "name": "edge_s",
             "dims": [I_INTERFACE_DIM],
@@ -1791,7 +1798,7 @@ class TranslateEdgeFactors(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -1813,10 +1820,10 @@ class TranslateEdgeFactors(ParallelTranslateGrid):
 class TranslateInitGridUtils(ParallelTranslateGrid):
     def __init__(
         self,
-        grids,
+        grids: Any,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grids, namelist, stencil_factory)
         self.max_error = 2.5e-10
         self.near_zero = 5e-14
@@ -1875,7 +1882,7 @@ class TranslateInitGridUtils(ParallelTranslateGrid):
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 
-    inputs: Dict[str, Any] = {
+    inputs: dict[str, Any] = {
         "gridvar": {
             "name": "grid",
             "dims": [
@@ -1936,7 +1943,7 @@ class TranslateInitGridUtils(ParallelTranslateGrid):
             "units": "",
         },
     }
-    outputs: Dict[str, Any] = {
+    outputs: dict[str, Any] = {
         "ks": {
             "name": "ks",
             "dims": [],
@@ -2301,7 +2308,7 @@ class TranslateInitGridUtils(ParallelTranslateGrid):
         },
     }
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         grid_generator = MetricTerms.from_tile_sizing(
             npx=self.config.npx,
             npy=self.config.npy,
@@ -2309,9 +2316,9 @@ class TranslateInitGridUtils(ParallelTranslateGrid):
             communicator=communicator,
             backend=self.stencil_factory.backend,
             grid_type=self.config.grid_type,
-            dx_const=self.config.dx_const,
-            dy_const=self.config.dy_const,
-            deglat=self.config.deglat,
+            dx_const=self.config.dx_const,  # type: ignore[attr-defined]
+            dy_const=self.config.dy_const,  # type: ignore[attr-defined]
+            deglat=self.config.deglat,  # type: ignore[attr-defined]
         )
         input_state = self.state_from_inputs(inputs)
         grid_generator._grid = input_state["grid"]

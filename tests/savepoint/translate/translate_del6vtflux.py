@@ -3,6 +3,7 @@ from f90nml import Namelist
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM, K_INTERFACE_DIM
 from ndsl.dsl.typing import Float
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import delnflux
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -11,10 +12,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateDel6VtFlux(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         fxstat = grid.x3d_domain_dict()
         fxstat.update({"serialname": "fx2"})
@@ -38,7 +39,7 @@ class TranslateDel6VtFlux(TranslateDycoreFortranData2Py):
         self.stencil_factory = stencil_factory
 
     # use_sg -- 'dx', 'dy', 'rdxc', 'rdyc', 'sin_sg needed
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         nord_col = self.grid.quantity_factory.zeros(dims=[K_DIM], units="unknown")
         nord_col[:] = nord_col.np.asarray(inputs.pop("nord_w"))

@@ -112,9 +112,7 @@ module = [
   "pyfv3.stencils.*",
   "pyfv3.initialization.test_cases.*",
   "pyfv3.initialization.init_utils",
-  "pyfv3.testing.validation",
-  # to be fixed (as good as possible) in a subsequent PR
-  "tests.*"
+  "pyfv3.testing.validation"
 ]
 
 [tool.setuptools]

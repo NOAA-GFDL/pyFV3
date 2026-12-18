@@ -2,7 +2,7 @@ from f90nml import Namelist
 
 import ndsl.dsl.gt4py_utils as utils
 from ndsl import StencilFactory
-from ndsl.stencils.testing import TranslateGrid
+from ndsl.stencils.testing import Grid, TranslateGrid
 
 from pyfv3.stencils import XPiecewiseParabolic
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -11,10 +11,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateXPPM(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "q": {"serialname": "qx", "jstart": "jfirst"},
@@ -31,17 +31,17 @@ class TranslateXPPM(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def jvars(self, inputs):
+    def jvars(self, inputs: dict) -> None:
         inputs["jfirst"] += TranslateGrid.fpy_model_index_offset
         inputs["jlast"] += TranslateGrid.fpy_model_index_offset
         inputs["jfirst"] = self.grid.global_to_local_y(inputs["jfirst"])
         inputs["jlast"] = self.grid.global_to_local_y(inputs["jlast"])
 
-    def process_inputs(self, inputs):
+    def process_inputs(self, inputs: dict) -> None:
         self.jvars(inputs)
         self.make_storage_data_input_vars(inputs)
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.process_inputs(inputs)
         inputs["xflux"] = utils.make_storage_from_shape(
             inputs["q"].shape, backend=self.stencil_factory.backend
@@ -63,10 +63,10 @@ class TranslateXPPM(TranslateDycoreFortranData2Py):
 class TranslateXPPM_2(TranslateXPPM):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"]["q"]["serialname"] = "q"
         self.out_vars["xflux"]["serialname"] = "xflux_2"

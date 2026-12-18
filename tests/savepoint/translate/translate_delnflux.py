@@ -2,6 +2,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import K_DIM
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import delnflux
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -10,10 +11,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateDelnFlux(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "q": {},
@@ -28,7 +29,7 @@ class TranslateDelnFlux(TranslateDycoreFortranData2Py):
         self.stencil_factory = stencil_factory
 
     # If use_sg is defined -- 'dx', 'dy', 'rdxc', 'rdyc', 'sin_sg needed
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         if "mass" not in inputs:
             inputs["mass"] = None
         self.make_storage_data_input_vars(inputs)
@@ -51,9 +52,9 @@ class TranslateDelnFlux(TranslateDycoreFortranData2Py):
 class TranslateDelnFlux_2(TranslateDelnFlux):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         del self.in_vars["data_vars"]["mass"]

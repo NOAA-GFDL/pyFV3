@@ -1,6 +1,7 @@
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import SatAdjust3d
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -9,10 +10,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateSatAdjust3d(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "te": {},
@@ -61,9 +62,8 @@ class TranslateSatAdjust3d(TranslateDycoreFortranData2Py):
             },
             "cappa": {},
         }
-        self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         inputs["kmp"] -= 1
         inputs["last_step"] = bool(inputs["last_step"])
         inputs["fast_mp_consv"] = bool(inputs["fast_mp_consv"])

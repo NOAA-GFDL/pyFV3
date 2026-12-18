@@ -1,9 +1,11 @@
-from typing import Any, Dict
+from typing import Any
 
 from f90nml import Namelist
 
 from ndsl import StencilFactory, orchestrate
 from ndsl.constants import K_DIM
+from ndsl.dsl.typing import Float, FloatField
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import DivergenceDamping
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -19,13 +21,13 @@ class A2B_Ord4Compute:
 
     def __call__(
         self,
-        divdamp,
-        wk,
-        vort,
-        delpc,
-        dt,
+        divdamp: DivergenceDamping,
+        wk: FloatField,
+        vort: FloatField,
+        delpc: FloatField,
+        dt: Float,
         grid_type: int,  # TODO: swap grid_type type hint when refactor into an enum
-    ):
+    ) -> None:
         # this function is kept because it has a translate test, if its
         # structure is changed significantly from __call__ of DivergenceDamping
         # consider deleting this method and the translate test, or altering the
@@ -49,19 +51,19 @@ class A2B_Ord4Compute:
 class TranslateA2B_Ord4(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         assert self.config.grid_type < 3
         self.in_vars["data_vars"] = {"wk": {}, "vort": {}, "delpc": {}, "nord_col": {}}
         self.in_vars["parameters"] = ["dt"]
-        self.out_vars: Dict[str, Any] = {"wk": {}, "vort": {}}
+        self.out_vars: dict[str, Any] = {"wk": {}, "vort": {}}
         self.stencil_factory = stencil_factory
         self.compute_obj = A2B_Ord4Compute(stencil_factory)
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         nord_col = self.grid.quantity_factory.zeros(dims=[K_DIM], units="unknown")
         nord_col[:] = nord_col.np.asarray(inputs.pop("nord_col"))
         divdamp = DivergenceDamping(

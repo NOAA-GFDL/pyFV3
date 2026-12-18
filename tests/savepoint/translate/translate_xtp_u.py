@@ -4,6 +4,7 @@ from ndsl import StencilFactory
 from ndsl.dsl.gt4py import PARALLEL, computation, interval
 from ndsl.dsl.typing import FloatField, FloatFieldIJ
 from ndsl.grid import GridData
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import xtp_u
 from tests.savepoint.translate.translate_ytp_v import TranslateYTP_V
@@ -16,7 +17,7 @@ def xtp_u_stencil_defn(
     dx: FloatFieldIJ,
     dxa: FloatFieldIJ,
     rdx: FloatFieldIJ,
-):
+) -> None:
     with computation(PARALLEL), interval(...):
         updated_u = xtp_u.advect_u_along_x(u, ub_contra_times_dt, rdx, dx, dxa, 1.0)
 
@@ -28,7 +29,7 @@ class XTP_U:
         grid_data: GridData,
         grid_type: int,
         iord: int,
-    ):
+    ) -> None:
         if iord not in (5, 6, 7, 8):
             raise NotImplementedError(
                 "Currently xtp_v is only supported for hord_mt == 5,6,7,8"
@@ -55,7 +56,7 @@ class XTP_U:
             domain=domain,
         )
 
-    def __call__(self, c: FloatField, u: FloatField, flux: FloatField):
+    def __call__(self, c: FloatField, u: FloatField, flux: FloatField) -> None:
         """
         Compute flux of kinetic energy in x-dir.
 
@@ -77,17 +78,17 @@ class XTP_U:
 class TranslateXTP_U(TranslateYTP_V):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"]["u"] = {}
         self.in_vars["data_vars"]["c"]["serialname"] = "ub"
         self.in_vars["data_vars"]["flux"]["serialname"] = "vb"
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         xtp_obj = XTP_U(
             stencil_factory=self.stencil_factory,
             grid_data=self.grid.grid_data,

@@ -1,5 +1,3 @@
-from typing import Optional
-
 from ndsl import NDSLRuntime, QuantityFactory, StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
 from ndsl.dsl.gt4py import FORWARD, PARALLEL, computation, interval
@@ -133,7 +131,7 @@ class MapSingle(NDSLRuntime):
         q1: FloatField,
         pe1: FloatField,
         pe2: FloatField,
-        qs: Optional[FloatFieldIJ] = None,
+        qs: FloatFieldIJ | None = None,
         qmin: Float = 0.0,
     ) -> None:
         """

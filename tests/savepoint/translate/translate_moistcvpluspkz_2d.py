@@ -1,8 +1,8 @@
 from f90nml import Namelist
 
 from ndsl import StencilFactory
-from ndsl.dsl.typing import FloatField
-from ndsl.stencils.testing import pad_field_in_j
+from ndsl.dsl.typing import Float, FloatField
+from ndsl.stencils.testing import Grid, pad_field_in_j
 
 from pyfv3.stencils import moist_cv
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -16,8 +16,8 @@ class MoistPKZ:
     def __init__(
         self,
         stencil_factory: StencilFactory,
-        grid,
-    ):
+        grid: Grid,
+    ) -> None:
         self._moist_cv_pkz = stencil_factory.from_origin_domain(
             moist_cv.moist_pkz,
             origin=grid.compute_origin(),
@@ -40,8 +40,8 @@ class MoistPKZ:
         cappa: FloatField,
         delp: FloatField,
         delz: FloatField,
-        r_vir: float,
-    ):
+        r_vir: Float,
+    ) -> None:
         self._moist_cv_pkz(
             qvapor,
             qliquid,
@@ -64,10 +64,10 @@ class MoistPKZ:
 class TranslateMoistCVPlusPkz_2d(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.stencil_factory = stencil_factory
         self.compute_func = MoistPKZ(stencil_factory, self.grid)
@@ -122,7 +122,7 @@ class TranslateMoistCVPlusPkz_2d(TranslateDycoreFortranData2Py):
             "q_con": {},
         }
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         for name, value in inputs.items():
             if hasattr(value, "shape") and len(value.shape) > 1 and value.shape[1] == 1:
                 inputs[name] = self.make_storage_data(

@@ -4,6 +4,7 @@ from ndsl import StencilFactory
 from ndsl.dsl.gt4py import PARALLEL, computation, interval
 from ndsl.dsl.typing import FloatField, FloatFieldIJ
 from ndsl.grid import GridData
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import ytp_v
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -16,7 +17,7 @@ def ytp_v_stencil_defn(
     dy: FloatFieldIJ,
     dya: FloatFieldIJ,
     rdy: FloatFieldIJ,
-):
+) -> None:
     with computation(PARALLEL), interval(...):
         updated_v = ytp_v.advect_v_along_y(v, vb_contra_times_dt, rdy, dy, dya, 1.0)
 
@@ -28,7 +29,7 @@ class YTP_V:
         grid_data: GridData,
         grid_type: int,
         jord: int,
-    ):
+    ) -> None:
         if jord not in (5, 6, 7, 8):
             raise NotImplementedError(
                 "Currently ytp_v is only supported for hord_mt == 5,6,7,8"
@@ -56,7 +57,7 @@ class YTP_V:
             domain=domain,
         )
 
-    def __call__(self, c: FloatField, v: FloatField, flux: FloatField):
+    def __call__(self, c: FloatField, v: FloatField, flux: FloatField) -> None:
         """
         Compute flux of kinetic energy in y-dir.
 
@@ -72,7 +73,7 @@ class YTP_V:
 class TranslateYTP_V(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
     ):
@@ -86,7 +87,7 @@ class TranslateYTP_V(TranslateDycoreFortranData2Py):
         self.out_vars = {"flux": flux_info}
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         ytp_obj = YTP_V(
             stencil_factory=self.stencil_factory,
             grid_data=self.grid.grid_data,
