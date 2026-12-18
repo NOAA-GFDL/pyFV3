@@ -5,7 +5,7 @@
 FV3core is a Python version, using NDSL with CPU and GPU backend options, of the FV3 dynamical core (fv3gfs-fortran repo).
 The code here includes regression test data of computation units coming from serialized output from the Fortran model generated using the `GridTools/serialbox` framework.
 
-As of January 10, 2021 this documentation is outdated in that it was written when we had fv3core as its own single repository. Some functionality, such as linting, has been moved to the top level but may still be described in this document as occuring inside the fv3core folder.
+As of January 10, 2021 this documentation is outdated in that it was written when we had fv3core as its own single repository. Some functionality, such as linting, has been moved to the top level but may still be described in this document as occurring inside the fv3core folder.
 
 **WARNING** This repo is under active development and relies on code and data that is not publicly available at this point.
 
@@ -41,7 +41,7 @@ $ make get_test_data
 
 And the c12_6ranks_standard data will download into the `test_data` directory.
 
-If you do not have a GCP account, there is an option to download basic test data from a public FTP server and you can skip the GCP authentication step above. To download test data from the FTP server, use `make USE_FTP=yes get_test_data` instead and this will avoid fetching from a GCP storage bucket. You will need a valid in stallation of the `lftp` command.
+If you do not have a GCP account, there is an option to download basic test data from a public FTP server and you can skip the GCP authentication step above. To download test data from the FTP server, use `make USE_FTP=yes get_test_data` instead and this will avoid fetching from a GCP storage bucket. You will need a valid installation of the `lftp` command.
 
 MPI parallel tests (that run that way to exercise halo updates in the model) can also be run with:
 
@@ -321,7 +321,7 @@ Linting locally saves time and literal energy, since CI tests do not have to be 
 ## GT4Py version
 
 FV3Core does not actually use the [GridTools/gt4py](https://github.com/gridtools/gt4py) main, it instead uses a Vulcan Climate Modeling development branch.
-This is publically available version at [VCM/gt4py](https://github.com/vulcanclimatemodeling/gt4py).
+This is publicly available version at [VCM/gt4py](https://github.com/vulcanclimatemodeling/gt4py).
 
 Situation: There is a new stable feature in a gt4py PR, but it is not yet merged into the GridTools/gt4py main branch.
 [branches.cfg](https://github.com/VulcanClimateModeling/gt4py/blob/develop/branches.cfg) lists these features.
@@ -361,15 +361,15 @@ Utility functions in `fv3core/utils/` include:
     - methods for handling complex patterns that did not immediately map to gt4py, and will mostly be removed with future refactors (e.g. k_split_run)
     - some general model math computations (e.g. great_circle_dist), that will eventually be put into gt4py with a future refactor
   - `grid.py`:
-    - A Grid class definition that provides information about the grid layout, current tile informationm access to grid variables used globally, and convenience methods related to tile indexing, origins and domains commonly used
-    - A grid is defined for each MPI rank (minimum 6 ranks, 1 for each tile face of the cubed sphere grid represnting the whole Earth)
+    - A Grid class definition that provides information about the grid layout, current tile information access to grid variables used globally, and convenience methods related to tile indexing, origins and domains commonly used
+    - A grid is defined for each MPI rank (minimum 6 ranks, 1 for each tile face of the cubed sphere grid representing the whole Earth)
     - Also provides functionality for generating a Quantity object used for halo updates and other utilities
   - `corners`: port of corner calculations, initially direct Python calculations, being replaced with GT4py gtscript functions as the GT4py regions feature is implemented
   - `mpi.py`: a wrapper for importing mpi4py when available
   - `global_constants.py`: constants for use throughout the model
   - `typing.py`: Clean names for common types we use in the model. This is new and
     hasn't been adopted throughout the model yet, but will eventually be our
-    standard. A shorthand 'sd' has been used in the intial version.
+    standard. A shorthand 'sd' has been used in the initial version.
 
 The `tests/` directory currently includes a framework for translating fields serialized (using
 Serialbox from GridTools) from a Fortran run into gt4py storages that can be inputs to
@@ -385,7 +385,7 @@ The build system uses Makefiles following the convention of other repos within V
 
 ## Model Interface
 
-The top level functions fv_dynamics and fv_sugridz can currenty only be run in parallel using mpi with a minimum of 6 ranks (there are a few other units that also require this, e.g. whenever there is a halo update involved in a unit). These are the interface to the rest of the model and currently have different conventions than the rest of the model.
+The top level functions fv_dynamics and fv_sugridz can currently only be run in parallel using mpi with a minimum of 6 ranks (there are a few other units that also require this, e.g. whenever there is a halo update involved in a unit). These are the interface to the rest of the model and currently have different conventions than the rest of the model.
  - A 'state' object (currently a SimpleNamespace) stores pointers to the allocated data fields
  - Most functions within dyn_core can be run sequentially per rank
  - Currently a list of ArgSpecs must decorate an interface function, where each ArgSpec provides useful information about the argument, e.g.: `@state_inputs( ArgSpec("qvapor", "specific_humidity", "kg/kg", intent="inout")`
@@ -406,7 +406,7 @@ where the name being assigned is the name the fv3core uses to identify the varia
 
 The majority of the logic for translating from data serialized from Fortran to something that can be used by Python, and the comparison of the results, is encompassed by the main Translate class in the tests/savepoint/translate/translate.py file. Any units not involving a halo update can be run using this framework, while those that need to be run in parallel can look to the ParallelTranslate class as the parent class in tests/savepoint/translate/parallel_translate.py. These parent classes provide generally useful operations for translating serialized data between Fortran and Python specifications, and for applying regression tests.
 
-A new unit test can be defined as a new child class of one of these, with a naming convention of `Translate<Savepoint Name>` where `Savepoint Name` is the name used in the serialization statements in the Fortran code, without the `-In` and `-Out` part of the name. A translate class can usually be minimally specify the input and output fields. Then, in cases where the parent compute function is insuffient to handle the complexity of either the data translation or the compute function, the appropriate methods can be overridden.
+A new unit test can be defined as a new child class of one of these, with a naming convention of `Translate<Savepoint Name>` where `Savepoint Name` is the name used in the serialization statements in the Fortran code, without the `-In` and `-Out` part of the name. A translate class can usually be minimally specify the input and output fields. Then, in cases where the parent compute function is insufficient to handle the complexity of either the data translation or the compute function, the appropriate methods can be overridden.
 
 For Translate objects
   - The init function establishes the assumed translation setup for the class, which can be dynamically overridden as needed.
@@ -416,7 +416,7 @@ For Translate objects
     - slices the computed Python fields to be compared to fortran regression data
   - The unit test then uses a modified relative error metric to determine whether the unit passes
   - The init method for a Translate class:
-    - The input (self.in_vars["data_vars"]) and output(self.out_vars) variables are specified in dictionaries, where the keys are the name of the variable used in the model and the values are dictionaries specifying metadata for translation of serialized data to gt4py storages. The metadata that can be specied to override defaults are:
+    - The input (self.in_vars["data_vars"]) and output(self.out_vars) variables are specified in dictionaries, where the keys are the name of the variable used in the model and the values are dictionaries specifying metadata for translation of serialized data to gt4py storages. The metadata that can be specified to override defaults are:
     - Indices to line up data arrays into gt4py storages (which all get created as the max possible size needed by all operations, for simplicity): "istart", "iend", "jstart", "jend", "kstart", "kend". These should be set using the 'grid' object available to the Translate object, using equivalent index names as in the declaration of variables in the Fortran code, e.g. real:: cx(bd%is:bd%ie+1,bd%jsd:bd%jed ) means we should assign. Example:
 
 ```python

@@ -5,10 +5,6 @@ import pytest
 from f90nml import Namelist
 
 import ndsl.dsl.gt4py_utils as utils
-import pyfv3.initialization.analytic_init as analytic_init
-import pyfv3.initialization.init_utils as init_utils
-import pyfv3.initialization.test_cases.initialize_aquaplanet as aq_init
-import pyfv3.initialization.test_cases.initialize_baroclinic as baroclinic_init
 from ndsl import (
     CubedSphereCommunicator,
     CubedSpherePartitioner,
@@ -29,7 +25,11 @@ from ndsl.constants import (
 from ndsl.grid import GridData, MetricTerms
 from ndsl.stencils.testing import ParallelTranslateBaseSlicing
 from ndsl.stencils.testing.grid import TRACER_DIM
+
 from pyfv3 import DycoreState, DynamicalCoreConfig
+from pyfv3.initialization import analytic_init, init_utils
+from pyfv3.initialization.test_cases import initialize_aquaplanet as aq_init
+from pyfv3.initialization.test_cases import initialize_baroclinic as baroclinic_init
 from pyfv3.testing import NullComm, TranslateDycoreFortranData2Py
 
 
@@ -347,7 +347,6 @@ class TranslateJablonowskiBaroclinic(TranslateDycoreFortranData2Py):
             },
             "qvapor": {},
         }
-        self.ignore_near_zero_errors = {}
         for var in ["u", "v"]:
             self.ignore_near_zero_errors[var] = {"near_zero": 2e-13}
 
@@ -496,7 +495,6 @@ class TranslateAquaplanet(TranslateDycoreFortranData2Py):
             },
             "qvapor": {},
         }
-        self.ignore_near_zero_errors = {}
         self.max_error = 1e-13
         self.stencil_factory = stencil_factory
 

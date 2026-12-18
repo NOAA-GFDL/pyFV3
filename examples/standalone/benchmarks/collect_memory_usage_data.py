@@ -7,7 +7,7 @@ from argparse import ArgumentParser
 from datetime import datetime
 
 
-def parse_args():
+def parse_args():  # type: ignore[no-untyped-def]
     usage = "python %(prog)s <run_dir> <hash> "
     parser = ArgumentParser(usage=usage)
     parser.add_argument(
@@ -25,7 +25,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def gather_meta_data_from_line(output_line):
+def gather_meta_data_from_line(output_line):  # type: ignore[no-untyped-def]
     """parses the output line that ran the dynamics to extract the
     dataset and the backend"""
     experiment_call = output_line.split("/")
@@ -36,7 +36,7 @@ def gather_meta_data_from_line(output_line):
             return data_set, backend
 
 
-def gather_memory_usage_from_file(filename):
+def gather_memory_usage_from_file(filename):  # type: ignore[no-untyped-def]
     """parses the output and collects data on gpu memory usage"""
     collected_data = {
         "data": [],
@@ -64,7 +64,7 @@ def gather_memory_usage_from_file(filename):
         return collected_data
 
 
-def write_to_file(collected_data, git_hash):
+def write_to_file(collected_data, git_hash):  # type: ignore[no-untyped-def]
     """writes statistics and metadata to a json
     file that is parsable by the plotting tool"""
     if len(collected_data["data"]) > 0:

@@ -1,7 +1,8 @@
 from f90nml import Namelist
 
-import pyfv3.stencils.nh_p_grad as NH_P_Grad
 from ndsl import StencilFactory
+
+from pyfv3.stencils.nh_p_grad import NonHydrostaticPressureGradient
 from pyfv3.testing import TranslateDycoreFortranData2Py
 
 
@@ -35,7 +36,7 @@ class TranslateNH_P_Grad(TranslateDycoreFortranData2Py):
         self.stencil_factory = stencil_factory
 
     def compute(self, inputs):
-        self.compute_func = NH_P_Grad.NonHydrostaticPressureGradient(
+        self.compute_func = NonHydrostaticPressureGradient(
             self.stencil_factory,
             self.grid.quantity_factory,
             grid_data=self.grid.grid_data,

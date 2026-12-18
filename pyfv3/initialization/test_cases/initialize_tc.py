@@ -4,6 +4,7 @@ import ndsl.constants as constants
 from ndsl import CubedSphereCommunicator, QuantityFactory
 from ndsl.grid import GridData
 from ndsl.grid.gnomonic import great_circle_distance_lon_lat
+
 from pyfv3.dycore_state import DycoreState
 from pyfv3.initialization import init_utils
 
@@ -444,7 +445,7 @@ def _interpolate_winds_dgrid_agrid(grid_data, ud, vd, tc_properties, shape):
     return ua, va
 
 
-def _some_inital_calculations(tc_properties):
+def _some_initial_calculations(tc_properties):
     t00 = tc_properties["Ts0"] * (1.0 + constants.ZVIR * tc_properties["q00"])  # num
     p0 = [np.deg2rad(tc_properties["lon_tc"]), np.deg2rad(tc_properties["lat_tc"])]
     exponent = constants.RDGAS * tc_properties["gamma"] / constants.GRAV  # num
@@ -520,7 +521,7 @@ def init_tc_state(
         "zq2": 8000.0,
     }
 
-    calc = _some_inital_calculations(tc_properties)
+    calc = _some_initial_calculations(tc_properties)
 
     ps_output = _initialize_vortex_ps_phis(grid_data, shape, tc_properties, calc)
     ps, ps_u, ps_v = ps_output["ps"], ps_output["ps_uc"], ps_output["ps_vc"]
