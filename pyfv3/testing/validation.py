@@ -3,9 +3,10 @@ from collections.abc import Callable, Mapping
 
 import numpy as np
 
-import pyfv3.stencils.divergence_damping
 from ndsl import Quantity
 from ndsl.constants import I_DIM, I_INTERFACE_DIM, J_DIM, J_INTERFACE_DIM, K_DIM
+
+import pyfv3
 
 
 def get_selective_class(

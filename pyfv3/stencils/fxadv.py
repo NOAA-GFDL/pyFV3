@@ -9,6 +9,7 @@ from ndsl.dsl.gt4py import (
 )
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
 from ndsl.grid import GridData
+
 from pyfv3.stencils.d2a2c_vect import contravariant
 
 

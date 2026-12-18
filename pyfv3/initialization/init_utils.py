@@ -14,6 +14,7 @@ from ndsl.grid.gnomonic import (
     lon_lat_midpoint,
 )
 from ndsl.logging import ndsl_log
+
 from pyfv3.dycore_state import DycoreState
 
 # maximum windspeed amplitude - close to windspeed of zonal-mean time-mean

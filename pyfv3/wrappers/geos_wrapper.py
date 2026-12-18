@@ -8,7 +8,6 @@ import f90nml
 import numpy as np
 from mpi4py import MPI
 
-import pyfv3
 from ndsl import (
     Backend,
     CompilationConfig,
@@ -31,6 +30,8 @@ from ndsl.grid import DampingCoefficients, GridData, MetricTerms
 from ndsl.logging import ndsl_log
 from ndsl.optional_imports import cupy as cp
 from ndsl.utils import safe_assign_array
+
+import pyfv3
 from pyfv3.tracers import default_ai2_tracers
 
 # Direct GT4Py imports (if we have to) go after NDSL imports such that

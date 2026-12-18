@@ -4,6 +4,7 @@ from ndsl import StencilFactory
 from ndsl.stencils.testing import ParallelTranslate
 from ndsl.stencils.testing.grid import Grid
 from ndsl.typing import Communicator
+
 from pyfv3.mpi.mpp_sum import MPPGlobalSum
 
 

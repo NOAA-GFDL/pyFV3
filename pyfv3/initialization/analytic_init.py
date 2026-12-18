@@ -1,13 +1,14 @@
 from enum import Enum
 
-import pyfv3.initialization.test_cases.initialize_aquaplanet as aq
-import pyfv3.initialization.test_cases.initialize_baroclinic as bc
-import pyfv3.initialization.test_cases.initialize_rossby as rossby
-import pyfv3.initialization.test_cases.initialize_tc as tc
 from ndsl import CubedSphereCommunicator, MetaEnumStr, QuantityFactory
 from ndsl.grid import GridData
 from ndsl.typing import Communicator
+
 from pyfv3.dycore_state import DycoreState
+from pyfv3.initialization.test_cases import initialize_aquaplanet as aq
+from pyfv3.initialization.test_cases import initialize_baroclinic as bc
+from pyfv3.initialization.test_cases import initialize_rossby as rossby
+from pyfv3.initialization.test_cases import initialize_tc as tc
 
 
 class AnalyticCase(Enum, metaclass=MetaEnumStr):

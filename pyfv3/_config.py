@@ -3,6 +3,7 @@ from __future__ import annotations
 import dataclasses
 from datetime import timedelta
 from math import floor
+from pathlib import Path
 
 import f90nml
 import yaml
@@ -365,7 +366,7 @@ class DynamicalCoreConfig:
         return dycore_config
 
     @classmethod
-    def from_yaml(cls, yaml_config: str) -> DynamicalCoreConfig:
+    def from_yaml(cls, yaml_config: str | Path) -> DynamicalCoreConfig:
         config = cls()
         with open(yaml_config, "r") as f:
             raw_config = yaml.safe_load(f)

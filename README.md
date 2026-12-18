@@ -1,7 +1,7 @@
 # TEMPORARY BRANCH: Up-skilling to GEOS v11.4.2
 
 This branch exists solely for up-skilling pyFV3 to be able run GEOS in it's v11.4.2 FP configuration.
-The need for a seperate branch from `develop` rely in the following differences:
+The need for a separate branch from `develop` rely in the following differences:
 
 - GEOS run a 32bit floating point precision version (with appropriate 64bit buffers for mass conservation). This means the translate test requires a new set of data _and_ will not pass on old 8.1.3 Pace data.
 - GEOS requires options that are deemed "legacy" and that we may want to replace rather than port

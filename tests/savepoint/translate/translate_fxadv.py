@@ -3,6 +3,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
+
 from pyfv3.stencils import FiniteVolumeFluxPrep
 from pyfv3.testing import TranslateDycoreFortranData2Py
 from pyfv3.utils.functional_validation import get_subset_func
@@ -63,8 +64,8 @@ class TranslateFxAdv(TranslateDycoreFortranData2Py):
         """
         if varname in ["uc_contra", "vc_contra", "ut", "vt"]:
             return self._subset(output)
-        else:
-            return output
+
+        return output
 
     def compute_from_storage(self, inputs):
         self.compute_func(**inputs)

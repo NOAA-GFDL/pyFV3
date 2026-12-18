@@ -4,6 +4,7 @@ from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
 from ndsl.stencils.testing import TranslateFortranData2Py
 from ndsl.stencils.testing.grid import Grid
+
 from pyfv3.stencils.mapn_tracer import MapNTracer
 from pyfv3.tracers import FVTracersAxisName, GEOS_tracers_mapping, setup_fvtracers
 
@@ -40,7 +41,7 @@ class TranslateMapN_Tracer_2d(TranslateFortranData2Py):
             },
         }
 
-        self.out_vars = {
+        self.out_vars: dict[str, dict] = {
             "qtracers": {},
         }
 

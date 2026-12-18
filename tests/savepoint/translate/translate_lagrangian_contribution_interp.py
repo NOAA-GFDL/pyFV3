@@ -5,6 +5,7 @@ from ndsl.constants import I_DIM, J_DIM, K_DIM
 from ndsl.dsl.typing import Bool, BoolFieldIJ, FloatField, Int, IntField, IntFieldIJ
 from ndsl.stencils.testing import TranslateFortranData2Py
 from ndsl.stencils.testing.grid import Grid
+
 from pyfv3.stencils.map_single import lagrangian_contributions_interp
 
 
@@ -62,7 +63,9 @@ class TranslateLagrangian_Contribution_Interp(TranslateFortranData2Py):
         super().__init__(grid, stencil_factory)
         self.stencil_factory = stencil_factory
         self.grid = grid
-        self.compute_func = test_Lagragian_Contribution_Interp(self.stencil_factory, self.grid)  # type: ignore
+        self.compute_func = test_Lagragian_Contribution_Interp(
+            self.stencil_factory, self.grid
+        )
         self.quantity_factory = grid.quantity_factory
 
         self.in_vars["data_vars"] = {

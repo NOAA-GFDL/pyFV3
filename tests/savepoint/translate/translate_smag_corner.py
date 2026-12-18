@@ -2,6 +2,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.stencils.testing import Grid
+
 from pyfv3.stencils import SmagorinskyDiffusion
 from pyfv3.testing import TranslateDycoreFortranData2Py
 
@@ -24,7 +25,7 @@ class TranslateSmagCorner(TranslateDycoreFortranData2Py):
             "nord_col": {},
         }
         self.in_vars["parameters"] = ["dt"]
-        self.out_vars = {"smag_c": {}}
+        self.out_vars: dict[str, dict] = {"smag_c": {}}
 
     def compute_from_storage(self, inputs):
         nonzero_nord_k = -1
