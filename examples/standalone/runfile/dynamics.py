@@ -32,6 +32,7 @@ from ndsl import (
 from ndsl.grid import DampingCoefficients, GridData, MetricTerms
 from ndsl.performance import Timer
 from ndsl.stencils.testing import Grid, dataset_to_dict
+
 from pyfv3 import DycoreState, DynamicalCore, DynamicalCoreConfig
 from pyfv3.initialization.test_cases import init_baroclinic_state
 from pyfv3.testing import TranslateFVDynamics
@@ -101,7 +102,7 @@ def set_experiment_info(
 
 
 def collect_keys_from_data(times_per_step: List[Dict[str, float]]) -> List[str]:
-    """Collects all the keys in the list of dics and returns a sorted version"""
+    """Collects all the keys in the list of dicts and returns a sorted version"""
     keys = set()
     for data_point in times_per_step:
         for k, _ in data_point.items():

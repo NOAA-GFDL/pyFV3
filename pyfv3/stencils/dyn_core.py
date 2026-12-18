@@ -3,13 +3,6 @@ from collections.abc import Mapping
 import numpy as np
 
 import ndsl.constants as constants
-import pyfv3.stencils.d_sw as d_sw
-import pyfv3.stencils.nh_p_grad as nh_p_grad
-import pyfv3.stencils.pe_halo as pe_halo
-import pyfv3.stencils.ray_fast as ray_fast
-import pyfv3.stencils.temperature_adjust as temperature_adjust
-import pyfv3.stencils.updatedzc as updatedzc
-import pyfv3.stencils.updatedzd as updatedzd
 from ndsl import (
     GridIndexing,
     Quantity,
@@ -42,13 +35,25 @@ from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ
 from ndsl.grid import DampingCoefficients, GridData
 from ndsl.stencils import copy
 from ndsl.typing import Checkpointer, Communicator
+
 from pyfv3._config import AcousticDynamicsConfig
 from pyfv3.dycore_state import DycoreState
 from pyfv3.stencils.c_sw import CGridShallowWaterDynamics
+from pyfv3.stencils.d_sw import (
+    DGridShallowWaterLagrangianDynamics,
+    DGridShallowWaterLagrangianDynamicsConfig,
+    get_column_namelist,
+)
 from pyfv3.stencils.del2cubed import HyperdiffusionDamping
+from pyfv3.stencils.nh_p_grad import NonHydrostaticPressureGradient
+from pyfv3.stencils.pe_halo import edge_pe
 from pyfv3.stencils.pk3_halo import PK3Halo
+from pyfv3.stencils.ray_fast import RayleighDamping
 from pyfv3.stencils.riem_solver3 import NonhydrostaticVerticalSolver
 from pyfv3.stencils.riem_solver_c import NonhydrostaticVerticalSolverCGrid
+from pyfv3.stencils.temperature_adjust import apply_diffusive_heating
+from pyfv3.stencils.updatedzc import UpdateGeopotentialHeightOnCGrid
+from pyfv3.stencils.updatedzd import UpdateHeightOnDGrid
 
 if Float == np.float32:
     HUGE_R = Float(1.0e8)
@@ -180,7 +185,7 @@ def p_grad_c_stencil(
 
 
 def get_nk_heat_dissipation(
-    config: d_sw.DGridShallowWaterLagrangianDynamicsConfig, npz: int
+    config: DGridShallowWaterLagrangianDynamicsConfig, npz: int
 ) -> int:
     # determines whether to convert dissipated kinetic energy into heat in the full
     # column, not at all, or in 1 or 2 of the top of atmosphere sponge layers
@@ -456,14 +461,12 @@ class AcousticDynamics:
             config.d_grid_shallow_water,
             npz=grid_indexing.domain[2],
         )
-        self.nonhydrostatic_pressure_gradient = (
-            nh_p_grad.NonHydrostaticPressureGradient(
-                stencil_factory,
-                quantity_factory=quantity_factory,
-                grid_data=grid_data,
-                grid_type=config.grid_type,
-                use_logp=config.use_logp,
-            )
+        self.nonhydrostatic_pressure_gradient = NonHydrostaticPressureGradient(
+            stencil_factory,
+            quantity_factory=quantity_factory,
+            grid_data=grid_data,
+            grid_type=config.grid_type,
+            use_logp=config.use_logp,
         )
         self._akap = Float(constants.KAPPA)
 
@@ -487,7 +490,7 @@ class AcousticDynamics:
         if not config.hydrostatic:
             self._pk3[:] = HUGE_R
 
-        column_namelist = d_sw.get_column_namelist(
+        column_namelist = get_column_namelist(
             config.d_grid_shallow_water, quantity_factory=quantity_factory
         )
         if not config.hydrostatic:
@@ -503,7 +506,7 @@ class AcousticDynamics:
                 phis[:] / constants.GRAV, dtype=self._zs.dtype
             )
 
-            self.update_height_on_d_grid = updatedzd.UpdateHeightOnDGrid(
+            self.update_height_on_d_grid = UpdateHeightOnDGrid(
                 stencil_factory,
                 quantity_factory=quantity_factory,
                 damping_coefficients=damping_coefficients,
@@ -529,7 +532,7 @@ class AcousticDynamics:
                 domain=domain,
             )
         self.dgrid_shallow_water_lagrangian_dynamics = (
-            d_sw.DGridShallowWaterLagrangianDynamics(
+            DGridShallowWaterLagrangianDynamics(
                 stencil_factory,
                 quantity_factory=quantity_factory,
                 grid_data=grid_data,
@@ -570,14 +573,12 @@ class AcousticDynamics:
             externals={"hydrostatic": config.hydrostatic},
         )
 
-        self.update_geopotential_height_on_c_grid = (
-            updatedzc.UpdateGeopotentialHeightOnCGrid(
-                stencil_factory,
-                quantity_factory=quantity_factory,
-                area=grid_data.area,
-                dp_ref=grid_data.dp_ref,
-                grid_type=config.grid_type,
-            )
+        self.update_geopotential_height_on_c_grid = UpdateGeopotentialHeightOnCGrid(
+            stencil_factory,
+            quantity_factory=quantity_factory,
+            area=grid_data.area,
+            dp_ref=grid_data.dp_ref,
+            grid_type=config.grid_type,
         )
 
         self._zero_data = stencil_factory.from_origin_domain(
@@ -590,7 +591,7 @@ class AcousticDynamics:
             grid_indexing.domain_full(add=(0, 0, 1)),
         )
         self._edge_pe_stencil = stencil_factory.from_origin_domain(
-            pe_halo.edge_pe,
+            edge_pe,
             origin=grid_indexing.origin_full(),
             domain=grid_indexing.domain_full(add=(0, 0, 1)),
             externals={**ax_offsets_pe},
@@ -610,14 +611,14 @@ class AcousticDynamics:
                 nmax=nf_ke,
             )
         if config.rf_fast:
-            self._rayleigh_damping = ray_fast.RayleighDamping(
+            self._rayleigh_damping = RayleighDamping(
                 stencil_factory,
                 rf_cutoff=config.rf_cutoff,
                 tau=config.tau,
                 hydrostatic=config.hydrostatic,
             )
         self._apply_diffusive_heating = stencil_factory.from_origin_domain(
-            temperature_adjust.apply_diffusive_heating,
+            apply_diffusive_heating,
             origin=grid_indexing.origin_compute(),
             domain=grid_indexing.restrict_vertical(
                 nk=self._nk_heat_dissipation

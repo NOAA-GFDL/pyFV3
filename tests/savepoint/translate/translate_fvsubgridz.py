@@ -5,6 +5,7 @@ from f90nml import Namelist
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM, K_INTERFACE_DIM
 from ndsl.stencils.testing import ParallelTranslateBaseSlicing
+
 from pyfv3 import DryConvectiveAdjustment
 from pyfv3._config import DynamicalCoreConfig
 
@@ -174,7 +175,6 @@ class TranslateFVSubgridZ(ParallelTranslateBaseSlicing):
         for var in ["pe", "peln", "delp", "delz", "pkz"]:
             self._base.out_vars.pop(var)
 
-        self.ignore_near_zero_errors = {}
         self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
 

@@ -25,7 +25,7 @@ def set_experiment_info(experiment_setup: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def collect_keys_from_data(times_per_step: List[Dict[str, float]]) -> List[str]:
-    """Collects all the keys in the list of dics and returns a sorted version"""
+    """Collects all the keys in the list of dicts and returns a sorted version"""
     keys = set()
     for data_point in times_per_step:
         for k, _ in data_point.items():
@@ -130,9 +130,9 @@ def collect_data_and_write_to_file(
         results = gather_hit_counts(hits_per_step, results)
 
     if comm:
-        results = gather_timing_data(times_per_step, results, comm)
+        results = gather_timing_data(times_per_step, results, comm)  # type: ignore[arg-type]
     else:
-        results = put_data_into_dict(times_per_step, results)
+        results = put_data_into_dict(times_per_step, results)  # type: ignore[arg-type]
 
     if is_root:
         write_global_timings(results, experiment_setup)
