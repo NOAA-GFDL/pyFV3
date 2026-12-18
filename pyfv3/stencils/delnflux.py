@@ -257,8 +257,8 @@ class DelnFlux(NDSLRuntime):
         q: FloatField,
         fx: FloatField,
         fy: FloatField,
-        d2: "FloatField" | None = None,
-        mass: "FloatField" | None = None,
+        d2: FloatField | None = None,
+        mass: FloatField | None = None,
     ):
         """
         Del-n damping for fluxes, where n = 2 * nord + 2
