@@ -1,6 +1,10 @@
+from typing import Any
+
 from f90nml import Namelist
 
 from ndsl import QuantityFactory, StencilFactory
+from ndsl.dsl.typing import Float, FloatField
+from ndsl.stencils.testing import Grid
 
 from pyfv3._config import DynamicalCoreConfig
 from pyfv3.stencils import CGridShallowWaterDynamics
@@ -8,11 +12,11 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 
 
 def get_c_sw_instance(
-    grid,
+    grid: Grid,
     config: DynamicalCoreConfig,
     stencil_factory: StencilFactory,
     quantity_factory: QuantityFactory,
-):
+) -> CGridShallowWaterDynamics:
     return CGridShallowWaterDynamics(
         stencil_factory,
         quantity_factory=quantity_factory,
@@ -23,16 +27,16 @@ def get_c_sw_instance(
     )
 
 
-def compute_vorticitytransport_cgrid(
+def compute_vorticity_transport_cgrid(
     c_sw: CGridShallowWaterDynamics,
-    uc,
-    vc,
-    vort_c,
-    ke_c,
-    v,
-    u,
-    dt2: float,
-):
+    uc: FloatField,
+    vc: FloatField,
+    vort_c: FloatField,
+    ke_c: FloatField,
+    v: FloatField,
+    u: FloatField,
+    dt2: Float,
+) -> None:
     """Update the C-Grid x and y velocity fields.
 
     Args:
@@ -73,10 +77,10 @@ def compute_vorticitytransport_cgrid(
 class TranslateC_SW(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         cgrid_shallow_water_lagrangian_dynamics = get_c_sw_instance(
             grid, self.config, stencil_factory, self.grid.quantity_factory
@@ -110,7 +114,7 @@ class TranslateC_SW(TranslateDycoreFortranData2Py):
         self.max_error = 2e-10
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         delpc, ptc = self.compute_func(**inputs)
         return self.slice_output(inputs, {"delpcd": delpc, "ptcd": ptc})
@@ -119,10 +123,10 @@ class TranslateC_SW(TranslateDycoreFortranData2Py):
 class TranslateDivergenceCorner(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.max_error = 9e-10
         self.cgrid_sw_lagrangian_dynamics = get_c_sw_instance(
@@ -155,7 +159,7 @@ class TranslateDivergenceCorner(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         self.cgrid_sw_lagrangian_dynamics._divergence_corner(
             **inputs,
@@ -177,10 +181,10 @@ class TranslateDivergenceCorner(TranslateDycoreFortranData2Py):
 class TranslateCirculation_Cgrid(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.max_error = 5e-9
         self.cgrid_sw_lagrangian_dynamics = get_c_sw_instance(
@@ -206,7 +210,7 @@ class TranslateCirculation_Cgrid(TranslateDycoreFortranData2Py):
         }
         self.stencil_factory = stencil_factory
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         self.cgrid_sw_lagrangian_dynamics._circulation_cgrid(
             **inputs,
@@ -219,21 +223,14 @@ class TranslateCirculation_Cgrid(TranslateDycoreFortranData2Py):
 class TranslateVorticityTransport_Cgrid(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
-        cgrid_sw_lagrangian_dynamics = get_c_sw_instance(
+        self.cgrid_sw_lagrangian_dynamics = get_c_sw_instance(
             grid, self.config, stencil_factory, self.grid.quantity_factory
         )
-
-        def compute_func(*args, **kwargs):
-            return compute_vorticitytransport_cgrid(
-                cgrid_sw_lagrangian_dynamics, *args, **kwargs
-            )
-
-        self.compute_func = compute_func
         self.in_vars["data_vars"] = {
             "uc": {},
             "vc": {},
@@ -255,3 +252,6 @@ class TranslateVorticityTransport_Cgrid(TranslateDycoreFortranData2Py):
         self.in_vars["parameters"] = ["dt2"]
         self.out_vars = {"uc": grid.x3d_domain_dict(), "vc": grid.y3d_domain_dict()}
         self.stencil_factory = stencil_factory
+
+    def compute_func(self, **inputs: Any) -> None:
+        compute_vorticity_transport_cgrid(self.cgrid_sw_lagrangian_dynamics, **inputs)

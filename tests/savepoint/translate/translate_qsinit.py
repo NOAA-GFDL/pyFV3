@@ -1,8 +1,9 @@
 import numpy as np
 from f90nml import Namelist
 
-import ndsl.dsl.gt4py_utils as utils
 from ndsl import StencilFactory
+from ndsl.dsl import gt4py_utils as utils
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import saturation_adjustment as satadjust
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -11,10 +12,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateQSInit(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "table": {},
@@ -32,7 +33,7 @@ class TranslateQSInit(TranslateDycoreFortranData2Py):
         )
         self.max_error = 1e-12
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         index = np.arange(satadjust.QS_LENGTH)
         inputs["index"] = utils.make_storage_data(

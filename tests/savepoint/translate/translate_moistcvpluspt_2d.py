@@ -1,7 +1,9 @@
+from f90nml import Namelist
+
 from ndsl import StencilFactory
 from ndsl.dsl.gt4py import PARALLEL, computation, interval
-from ndsl.dsl.typing import FloatField
-from ndsl.stencils.testing import pad_field_in_j
+from ndsl.dsl.typing import Float, FloatField
+from ndsl.stencils.testing import Grid, pad_field_in_j
 
 from pyfv3.stencils import moist_cv
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -19,8 +21,8 @@ def moist_pt(
     cappa: FloatField,
     delp: FloatField,
     delz: FloatField,
-    r_vir: float,
-):
+    r_vir: Float,
+) -> None:
     with computation(PARALLEL), interval(...):
         cvm, gz, q_con, cappa, pt = moist_cv.moist_pt_func(
             qvapor,
@@ -46,8 +48,8 @@ class MoistPT:
     def __init__(
         self,
         stencil_factory: StencilFactory,
-        grid,
-    ):
+        grid: Grid,
+    ) -> None:
         self._moist_cv_pt = stencil_factory.from_origin_domain(
             moist_pt,
             origin=grid.compute_origin(),
@@ -67,8 +69,8 @@ class MoistPT:
         cappa: FloatField,
         delp: FloatField,
         delz: FloatField,
-        r_vir: float,
-    ):
+        r_vir: Float,
+    ) -> None:
         self._moist_cv_pt(
             qvapor,
             qliquid,
@@ -86,9 +88,10 @@ class MoistPT:
 
 
 class TranslateMoistCVPlusPt_2d(TranslateDycoreFortranData2Py):
-    def __init__(self, grid, namelist, stencil_factory):
-        super().__init__(grid, stencil_factory)
-        self.stencil_factory = stencil_factory
+    def __init__(
+        self, grid: Grid, namelist: Namelist, stencil_factory: StencilFactory
+    ) -> None:
+        super().__init__(grid, namelist, stencil_factory)
         self.compute_func = MoistPT(stencil_factory, self.grid)
         self.in_vars["data_vars"] = {
             "qvapor": {"serialname": "qvapor_js"},
@@ -109,13 +112,13 @@ class TranslateMoistCVPlusPt_2d(TranslateDycoreFortranData2Py):
                 v["axis"] = 1
 
         self.in_vars["parameters"] = ["r_vir"]
-        self.out_vars = {
+        self.out_vars: dict[str, dict] = {
             "pt": {},
             "cappa": {},
             "q_con": {},
         }
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         for name, value in inputs.items():
             if hasattr(value, "shape") and len(value.shape) > 1 and value.shape[1] == 1:
                 inputs[name] = self.make_storage_data(

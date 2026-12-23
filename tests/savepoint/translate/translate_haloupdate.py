@@ -1,6 +1,9 @@
+from typing import Any
+
 from f90nml import Namelist
 
 from ndsl import StencilFactory
+from ndsl.comm.communicator import Communicator
 from ndsl.constants import (
     I_DIM,
     I_INTERFACE_DIM,
@@ -11,7 +14,7 @@ from ndsl.constants import (
     N_HALO_DEFAULT,
 )
 from ndsl.logging import ndsl_log
-from ndsl.stencils.testing import ParallelTranslate
+from ndsl.stencils.testing import Grid, ParallelTranslate
 
 
 class TranslateHaloUpdate(ParallelTranslate):
@@ -36,13 +39,13 @@ class TranslateHaloUpdate(ParallelTranslate):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         state = self.state_from_inputs(inputs)
         req = communicator.start_halo_update(
             state[self.halo_update_varname], n_points=N_HALO_DEFAULT
@@ -50,7 +53,9 @@ class TranslateHaloUpdate(ParallelTranslate):
         req.wait()
         return self.outputs_from_state(state)
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         state_list = self.state_list_from_inputs_list(inputs_list)
         req_list = []
         for state, communicator in zip(state_list, communicator_list):
@@ -143,13 +148,13 @@ class TranslateHaloVectorUpdate(ParallelTranslate):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super(TranslateHaloVectorUpdate, self).__init__(grid, namelist, stencil_factory)
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         ndsl_log.debug(f"starting on {communicator.rank}")
         state = self.state_from_inputs(inputs)
         req = communicator.start_vector_halo_update(
@@ -162,7 +167,9 @@ class TranslateHaloVectorUpdate(ParallelTranslate):
         req.wait()
         return self.outputs_from_state(state)
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         state_list = self.state_list_from_inputs_list(inputs_list)
         req_list = []
         for state, communicator in zip(state_list, communicator_list):
@@ -213,15 +220,15 @@ class TranslateMPPBoundaryAdjust(ParallelTranslate):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super(TranslateMPPBoundaryAdjust, self).__init__(
             grid, namelist, stencil_factory
         )
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         ndsl_log.debug(f"starting on {communicator.rank}")
         state = self.state_from_inputs(inputs)
         req = communicator.start_synchronize_vector_interfaces(
@@ -231,7 +238,9 @@ class TranslateMPPBoundaryAdjust(ParallelTranslate):
         req.wait()
         return self.outputs_from_state(state)
 
-    def compute_sequential(self, inputs_list, communicator_list):
+    def compute_sequential(
+        self, inputs_list: list, communicator_list: list[Communicator]
+    ) -> Any:
         state_list = self.state_list_from_inputs_list(inputs_list)
         req_list = []
         for state, communicator in zip(state_list, communicator_list):

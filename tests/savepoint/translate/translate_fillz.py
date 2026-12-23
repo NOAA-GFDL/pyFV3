@@ -3,7 +3,7 @@ from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM
-from ndsl.stencils.testing import pad_field_in_j
+from ndsl.stencils.testing import Grid, pad_field_in_j
 
 from pyfv3.stencils import fillz
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -13,10 +13,10 @@ from pyfv3.tracers import FVTracersAxisName, default_ai2_tracers
 class TranslateFillz(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "dp2": {"istart": grid.is_, "iend": grid.ie, "axis": 1},
@@ -39,8 +39,8 @@ class TranslateFillz(TranslateDycoreFortranData2Py):
 
     def make_storage_data_input_vars(
         self,
-        inputs,
-        storage_vars=None,
+        inputs: dict,
+        storage_vars: dict | None = None,
     ) -> None:
         default_ai2_tracers(self.quantity_factory)
         if storage_vars is None:
@@ -60,7 +60,7 @@ class TranslateFillz(TranslateDycoreFortranData2Py):
             )
         del inputs["q2tracers"]
 
-    def compute(self, inputs):
+    def compute(self, inputs: dict) -> dict:
         self.make_storage_data_input_vars(inputs)
         for name, value in tuple(inputs.items()):
             if hasattr(value, "shape") and len(value.shape) > 1 and value.shape[1] == 1:

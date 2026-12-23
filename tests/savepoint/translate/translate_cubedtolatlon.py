@@ -1,9 +1,12 @@
+from typing import Any, Sequence
+
 from f90nml import Namelist
 
-from ndsl import Quantity, StencilFactory
+from ndsl import Backend, GridIndexing, Quantity, StencilFactory
+from ndsl.comm.communicator import Communicator
 from ndsl.constants import I_DIM, I_INTERFACE_DIM, J_DIM, J_INTERFACE_DIM, K_DIM
 from ndsl.stencils.c2l_ord import CubedToLatLon
-from ndsl.stencils.testing import ParallelTranslate2Py
+from ndsl.stencils.testing import Grid, ParallelTranslate2Py
 
 from pyfv3 import DynamicalCoreConfig
 
@@ -22,10 +25,10 @@ class TranslateCubedToLatLon(ParallelTranslate2Py):
 
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self._base.in_vars["data_vars"] = {"u": {}, "v": {}, "ua": {}, "va": {}}
         self._base.out_vars = {
@@ -34,11 +37,10 @@ class TranslateCubedToLatLon(ParallelTranslate2Py):
             "u": self.grid.y3d_domain_dict(),
             "v": self.grid.x3d_domain_dict(),
         }
-        self.stencil_factory = stencil_factory
         self.config = DynamicalCoreConfig.from_f90nml(namelist)
         self.grid_type = self.config.grid_type
 
-    def compute_parallel(self, inputs, communicator):
+    def compute_parallel(self, inputs: dict, communicator: Communicator) -> Any:
         self._base.make_storage_data_input_vars(inputs)
         u_quantity = _quantity_wrap(
             inputs["u"],
@@ -67,7 +69,9 @@ class TranslateCubedToLatLon(ParallelTranslate2Py):
         return self._base.slice_output(inputs)
 
 
-def _quantity_wrap(storage, dims, grid_indexing, backend):
+def _quantity_wrap(
+    storage: Any, dims: Sequence[str], grid_indexing: GridIndexing, backend: Backend
+) -> Quantity:
     origin, extent = grid_indexing.get_origin_domain(dims)
     return Quantity(
         storage,

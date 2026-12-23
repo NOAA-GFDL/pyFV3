@@ -1,9 +1,8 @@
-from typing import Optional
-
 from f90nml import Namelist
 
 from ndsl import StencilFactory
 from ndsl.constants import K_DIM
+from ndsl.stencils.testing import Grid
 
 from pyfv3.stencils import DivergenceDamping
 from pyfv3.testing import TranslateDycoreFortranData2Py
@@ -12,10 +11,10 @@ from pyfv3.testing import TranslateDycoreFortranData2Py
 class TranslateDivergenceDamping(TranslateDycoreFortranData2Py):
     def __init__(
         self,
-        grid,
+        grid: Grid,
         namelist: Namelist,
         stencil_factory: StencilFactory,
-    ):
+    ) -> None:
         super().__init__(grid, namelist, stencil_factory)
         self.in_vars["data_vars"] = {
             "u": {},
@@ -38,10 +37,10 @@ class TranslateDivergenceDamping(TranslateDycoreFortranData2Py):
             "delpc": {},
         }
         self.max_error = 1.4e-10
-        self.divdamp: Optional[DivergenceDamping] = None
+        self.divdamp: DivergenceDamping | None = None
         self.stencil_factory = stencil_factory
 
-    def compute_from_storage(self, inputs):
+    def compute_from_storage(self, inputs: dict) -> dict:
         nord_col = self.grid.quantity_factory.zeros(dims=[K_DIM], units="unknown")
         nord_col[:] = nord_col.np.asarray(inputs.pop("nord_col"))
         d2_bg = self.grid.quantity_factory.zeros(dims=[K_DIM], units="unknown")
